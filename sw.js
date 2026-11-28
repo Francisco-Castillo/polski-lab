@@ -1,7 +1,7 @@
 // Service Worker: caché del "app shell" para funcionar sin conexión.
 // IMPORTANTE: al cambiar cualquier archivo de la app, incrementar VERSION para que se actualice.
 // Solo gestiona archivos de la app; IndexedDB (los datos del usuario) nunca se toca.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `polski-lab-${VERSION}`;
 
 const PRECACHE = [
@@ -70,6 +70,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
+  // Permite que la pantalla Ajustes muestre qué versión está activa.
+  if (event.data?.type === 'GET_VERSION') event.ports[0]?.postMessage({ version: VERSION });
 });
 
 self.addEventListener('fetch', (event) => {

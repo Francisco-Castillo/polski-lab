@@ -129,6 +129,9 @@ await visit('/exportar');
 check(text().includes('Backup completo') && text().includes('CSV'), 'Exportar ofrece backup, JSON, CSV y Markdown');
 await visit('/ajustes');
 check(text().includes('Apariencia'), 'Ajustes renderiza');
+check(text().includes('Versión') && text().includes('Buscar actualización'), 'Ajustes muestra versión y botón de actualización');
+btn('Buscar actualización', view).click(); await sleep(60);
+check(text().includes('no admite actualizaciones'), 'Buscar actualización sin Service Worker lo explica');
 
 // Importación con vista previa y confirmación
 await visit('/importar');

@@ -10,6 +10,7 @@ import { pickPolishVoice, speechStatus, speak, NO_VOICE_MESSAGE } from '../js/se
 import { getSettings, saveSettings, applyImportedSettings, exportableSettings } from '../js/services/settings.js';
 import { validateEnvelope } from '../js/data/validate.js';
 import { stripAccentsKeepEnye } from '../js/services/text.js';
+import { getSwVersion, checkForUpdate } from '../js/pwa/update.js';
 
 const T0 = new Date('2026-11-28T10:00:00Z');
 const DAY = 864e5;
@@ -208,4 +209,44 @@ test('settings: valores por defecto, guardar, exportables y validación al impor
   assertEqual([getSettings(st).theme, getSettings(st).newItemsPerSession], ['light', 5]);
   assertEqual(getSettings(null).theme, 'auto');
   assertEqual(getSettings({ getItem() { throw new Error('x'); } }).theme, 'auto');
+});
+
+// --- Actualizaciones de la app ---
+const fakeWorker = (state = 'installing') => Object.assign(new EventTarget(), { state, messages: [], postMessage(m) { this.messages.push(m); } });
+const fakeSw = ({ controller = {}, reg }) => ({ controller, getRegistration: async () => reg });
+
+test('update: versión activa se pide al Service Worker; sin controlador es null', async () => {
+  const controller = { postMessage(msg, [port]) { assertEqual(msg, { type: 'GET_VERSION' }); port.postMessage({ version: 'v9' }); } };
+  assertEqual(await getSwVersion({ controller }), 'v9');
+  assertEqual(await getSwVersion({ controller: null }), null);
+  assertEqual(await getSwVersion(null), null);
+  assertEqual(await getSwVersion({ controller: { postMessage() {} } }, 20), null); // no responde → tope de tiempo
+});
+test('update: sin soporte, sin conexión y al día', async () => {
+  assertEqual((await checkForUpdate(null)).status, 'unsupported');
+  assertEqual((await checkForUpdate(fakeSw({ reg: undefined }))).status, 'unsupported');
+  assertEqual((await checkForUpdate(fakeSw({ reg: { update: async () => { throw new Error('offline'); } } }))).status, 'offline');
+  assertEqual((await checkForUpdate(fakeSw({ reg: { update: async () => {}, waiting: null, installing: null } }))).status, 'latest');
+});
+test('update: versión ya descargada (waiting) se puede activar con SKIP_WAITING', async () => {
+  const waiting = fakeWorker('installed');
+  const r = await checkForUpdate(fakeSw({ reg: { update: async () => {}, waiting, installing: null } }));
+  assertEqual(r.status, 'available');
+  r.activate();
+  assertEqual(waiting.messages, [{ type: 'SKIP_WAITING' }]);
+});
+test('update: espera a que termine de instalarse; redundante y tiempo agotado', async () => {
+  const w = fakeWorker('installing');
+  const reg = { update: async () => {}, waiting: null, installing: w };
+  const pending = checkForUpdate(fakeSw({ reg }));
+  setTimeout(() => { reg.waiting = w; w.state = 'installed'; w.dispatchEvent(new Event('statechange')); }, 5);
+  assertEqual((await pending).status, 'available');
+
+  const dead = fakeWorker('installing');
+  const p2 = checkForUpdate(fakeSw({ reg: { update: async () => {}, waiting: null, installing: dead } }));
+  setTimeout(() => { dead.state = 'redundant'; dead.dispatchEvent(new Event('statechange')); }, 5);
+  assertEqual((await p2).status, 'latest');
+
+  const slow = fakeWorker('installing');
+  assertEqual((await checkForUpdate(fakeSw({ reg: { update: async () => {}, waiting: null, installing: slow } }), 20)).status, 'pending');
 });

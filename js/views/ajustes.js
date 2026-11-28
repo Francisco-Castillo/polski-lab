@@ -6,6 +6,7 @@ import { getSettings, saveSettings } from '../services/settings.js';
 import { speechStatus, loadVoices, speak } from '../services/speech.js';
 import { applyTheme } from '../ui/theme.js';
 import { STORE_NAMES } from '../data/db.js';
+import { getSwVersion, checkForUpdate } from '../pwa/update.js';
 
 export default async function ajustes(root) {
   const { db } = ctx;
@@ -34,6 +35,38 @@ export default async function ajustes(root) {
       : 'El navegador podría borrar los datos si no usas la app durante un tiempo. Instálala en la pantalla de inicio y haz backups.';
   });
 
+  const versionLine = h('p', {}, 'Comprobando versión…');
+  const updateStatus = h('p', { class: 'muted small', role: 'status' });
+  const updateBtn = h('button', { class: 'btn btn-block', onclick: async () => {
+    updateBtn.disabled = true;
+    updateStatus.textContent = 'Buscando actualización…';
+    try {
+      const result = await checkForUpdate();
+      const messages = {
+        unsupported: 'Este navegador no admite actualizaciones automáticas.',
+        offline: 'Sin conexión: no se pudo buscar. Inténtalo con Internet.',
+        latest: 'Ya tienes la última versión.',
+        pending: 'La descarga sigue en curso. Vuelve a intentarlo en unos segundos.',
+      };
+      if (result.status === 'available') {
+        updateStatus.textContent = 'Hay una versión nueva. Al actualizar, la app se reiniciará (tus datos no se tocan).';
+        updateBtn.textContent = 'Actualizar ahora';
+        updateBtn.classList.add('btn-primary');
+        updateBtn.onclick = () => { updateStatus.textContent = 'Actualizando…'; result.activate(); };
+      } else {
+        updateStatus.textContent = messages[result.status];
+      }
+    } catch (err) {
+      updateStatus.textContent = `No se pudo buscar: ${err.message}`;
+    } finally {
+      updateBtn.disabled = false;
+    }
+  } }, 'Buscar actualización');
+  getSwVersion().then((v) => {
+    versionLine.textContent = v ? `Versión de la app: ${v}`
+      : 'Versión: sin Service Worker activo (todavía no funciona sin conexión; recarga la app con Internet).';
+  });
+
   root.append(
     pageHead('Ajustes', { back: '#/inicio' }),
     h('div', { class: 'card' }, h('h2', {}, 'Tus datos'),
@@ -47,5 +80,6 @@ export default async function ajustes(root) {
       h('label', { class: 'field' }, h('span', {}, 'Elementos nuevos opcionales por sesión'),
         h('select', { onchange: (e) => saveSettings({ newItemsPerSession: Number(e.target.value) }) },
           [0, 1, 2, 3, 4, 5].map((n) => h('option', { value: n, selected: n === settings.newItemsPerSession }, String(n)))))),
-    voiceBox);
+    voiceBox,
+    h('div', { class: 'card' }, h('h2', {}, 'Aplicación'), versionLine, updateBtn, updateStatus));
 }

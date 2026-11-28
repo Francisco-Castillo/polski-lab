@@ -2,6 +2,10 @@
 
 ## [Sin publicar]
 
+### Ajustes: versión y actualización manual
+- Ajustes muestra la versión activa de la app (la informa el Service Worker) y un botón «Buscar actualización» / «Actualizar ahora». Service Worker `v3`.
+- Corrección: textos «null» y «[object HTMLDivElement]» en la sesión de práctica (helper `add()`).
+
 ### Fase 1 — Formato de datos
 - Formato de intercambio JSON `schemaVersion: 1` (`DATA_FORMAT.md`), validación por ruta (`validate.js`) y mecanismo de migraciones (`migrations.js`).
 
