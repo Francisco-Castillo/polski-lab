@@ -1,7 +1,8 @@
 // Service Worker: caché del "app shell" para funcionar sin conexión.
 // IMPORTANTE: al cambiar cualquier archivo de la app, incrementar VERSION para que se actualice.
 // Solo gestiona archivos de la app; IndexedDB (los datos del usuario) nunca se toca.
-const VERSION = 'v3';
+const VERSION = 'v4';
+const NETWORK_TIMEOUT_MS = 4000;
 const CACHE = `polski-lab-${VERSION}`;
 
 const PRECACHE = [
@@ -56,7 +57,8 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+  // cache: 'reload' evita copiar versiones viejas desde la caché HTTP del navegador (GitHub Pages usa max-age=600).
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })))));
   // Sin skipWaiting automático: la app avisa y el usuario decide cuándo actualizar.
 });
 
@@ -74,18 +76,27 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'GET_VERSION') event.ports[0]?.postMessage({ version: VERSION });
 });
 
+// Con conexión: siempre lo más reciente (revalidando) y se actualiza la copia local.
+// Sin conexión (o red lenta): se sirve la copia guardada. Así Safari nunca se queda con código viejo estando en línea.
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await Promise.race([
+      fetch(request, { cache: 'no-cache' }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT_MS)),
+    ]);
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  } catch {
+    const hit = await cache.match(request, { ignoreSearch: true });
+    if (hit) return hit;
+    if (request.mode === 'navigate') return (await cache.match('index.html')) ?? Response.error();
+    return Response.error();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-
-  event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((hit) => hit
-      || fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      }).catch(() => (request.mode === 'navigate' ? caches.match('index.html') : Response.error()))),
-  );
+  event.respondWith(networkFirst(request));
 });

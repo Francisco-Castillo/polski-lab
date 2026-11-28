@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Service Worker v4: Safari ya no se queda con código viejo
+- Estrategia network-first con respaldo en caché para uso sin conexión; instalación con `cache: 'reload'` y búsqueda solo en la caché actual. Pruebas que ejecutan el código real de `sw.js` con un entorno simulado.
+
 ### Ajustes: versión y actualización manual
 - Ajustes muestra la versión activa de la app (la informa el Service Worker) y un botón «Buscar actualización» / «Actualizar ahora». Service Worker `v3`.
 - Corrección: textos «null» y «[object HTMLDivElement]» en la sesión de práctica (helper `add()`).
