@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas — Polski Lab</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; margin: 16px; }
+    .ok { color: #0a7d2c; } .fail { color: #b00020; }
+    pre { white-space: pre-wrap; margin: 0 0 0 1.5em; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas</h1>
+  <p id="resumen">Ejecutando…</p>
+  <ul id="lista"></ul>
+  <script>
+    // Script clásico: avisa aunque los módulos fallen (p. ej. al abrir con file://).
+    (function () {
+      var r = document.getElementById('resumen');
+      function fail(msg) { r.className = 'fail'; r.textContent = msg; }
+      if (location.protocol === 'file:') {
+        fail('Abriste este archivo con file://. Los navegadores bloquean los módulos así. Sirve la carpeta del proyecto: ejecuta "python3 -m http.server 8000" en la raíz y abre http://localhost:8000/tests/');
+      }
+      window.addEventListener('error', function (e) { fail('Error al cargar las pruebas: ' + (e.message || 'revisa la consola (F12)')); });
+      window.addEventListener('unhandledrejection', function (e) { fail('Error: ' + (e.reason && e.reason.message || e.reason)); });
+    })();
+  </script>
+  <script type="module">
+    import { runAll } from './runner.js';
+    import './all.js';
+
+    const results = await runAll();
+    const lista = document.getElementById('lista');
+    for (const r of results) {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'ok' : 'fail';
+      li.textContent = `${r.skipped ? '-' : r.ok ? '✓' : '✗'} ${r.name}${r.skipped ? ' (omitida: ' + r.skipped + ')' : ''}`;
+      if (!r.ok) { const p = document.createElement('pre'); p.textContent = r.error; li.append(p); }
+      lista.append(li);
+    }
+    const failed = results.filter((r) => !r.ok).length;
+    const skipped = results.filter((r) => r.skipped).length;
+    document.getElementById('resumen').textContent = `${results.length - failed - skipped}/${results.length} correctas, ${skipped} omitidas, ${failed} fallidas`;
+  </script>
+</body>
+</html>

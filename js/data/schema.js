@@ -1,0 +1,29 @@
+// Constantes del formato de intercambio de Polski Lab.
+// Documentación: DATA_FORMAT.md. Cualquier cambio aquí que altere el formato
+// exige subir SCHEMA_VERSION, añadir una migración y actualizar la documentación.
+
+export const FORMAT_NAME = 'polski-lab';
+export const SCHEMA_VERSION = 1;
+
+export const ITEM_TYPES = ['word', 'phrase', 'verb', 'grammar', 'exercise', 'note', 'situation'];
+export const SOURCES = ['chatgpt', 'polychat', 'manual', 'polskilab', 'imported'];
+export const STATUSES = ['pending', 'learning', 'learned'];
+export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+export const EXPORT_KINDS = ['library', 'backup', 'partial'];
+
+export const EXERCISE_KINDS = ['translate', 'build', 'order', 'fill'];
+export const REVIEW_RESULTS = ['again', 'hard', 'good', 'easy'];
+export const MISTAKE_CATEGORIES = [
+  'vocabulario', 'conjugacion', 'genero', 'numero',
+  'casos', 'orden', 'ortografia', 'comprension',
+];
+export const VERB_PERSONS = ['ja', 'ty', 'on_ona_ono', 'my', 'wy', 'oni_one'];
+
+// Límites de seguridad (se aplican al importar).
+export const LIMITS = {
+  maxFileBytes: 5 * 1024 * 1024,
+  maxItems: 5000,
+  maxText: 5000,
+  maxTags: 30,
+  maxExamples: 50,
+};
