@@ -97,6 +97,7 @@ for (let guard = 0; guard < 40 && !text().includes('Sesión terminada'); guard++
   const session = await ctx.db.get('sessions', sid);
   const step = session.queue[session.index];
   const e = step.exercise;
+  check(!/null|undefined|\[object/.test(text()), `Sin textos basura en el paso ${guard} (${step.step}/${e.kind})`);
   if (e.kind === 'learn') { btn('Entendido', view).click(); }
   else {
     const wrong = steps % 3 === 1; // falla uno de cada tres

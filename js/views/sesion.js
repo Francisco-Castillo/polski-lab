@@ -1,6 +1,6 @@
 // Ejecución de una sesión de práctica (cualquier modo). El avance se guarda en cada respuesta.
 import { ctx } from '../app.js';
-import { h, clear, icon } from '../ui/dom.js';
+import { h, add, clear, icon } from '../ui/dom.js';
 import { MISTAKE_LABELS, STATUS_LABELS, speakButton } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
@@ -53,7 +53,7 @@ export default async function sesion(root, { params: [id] }) {
   async function renderLearn(e) {
     const item = await db.get('items', e.itemId);
     if (!item) return save(() => submitAnswer(db, session, { result: 'good' }));
-    root.append(
+    add(root,
       h('div', { class: 'prompt' }, item.pl, speakButton(item.pl)),
       h('div', { class: 'sub' }, item.es ?? ''),
       item.explanation ? h('div', { class: 'card flat' }, item.explanation) : null,
@@ -71,7 +71,7 @@ export default async function sesion(root, { params: [id] }) {
     let getAnswer;
     let input = null;
 
-    root.append(
+    add(root,
       h('div', { class: 'prompt' }, e.prompt, e.speak ? speakButton(e.speak) : null),
       e.hint ? h('div', { class: 'sub' }, e.hint) : null,
       e.direction === 'pl-es' ? h('div', { class: 'sub' }, 'Escribe la traducción al español') : null,

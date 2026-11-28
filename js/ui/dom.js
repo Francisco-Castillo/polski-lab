@@ -22,6 +22,12 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+/** Como parent.append, pero ignora null/false y aplana listas (el append nativo escribiría "null"). */
+export function add(parent, ...children) {
+  append(parent, children);
+  return parent;
+}
+
 export function clear(el) {
   while (el.firstChild) el.removeChild(el.firstChild);
   return el;
