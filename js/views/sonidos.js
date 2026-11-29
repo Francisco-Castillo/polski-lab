@@ -3,7 +3,7 @@
 // la app no lo inventa. Un sonido sin contenido lo dice.
 import { ctx } from '../app.js';
 import { h, add, clear } from '../ui/dom.js';
-import { pageHead, audioPlayer, pronunciationCard, speakButton, emptyState } from '../ui/components.js';
+import { pageHead, audioPlayer, pronunciationCard, speakButton, emptyState, feedbackHead } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { soundEntries, buildDiscrimination, SOUNDS } from '../services/pronunciation.js';
 import { recordMistake } from '../services/mistakes.js';
@@ -25,7 +25,7 @@ async function list(root) {
     pageHead('Sonidos polacos', { back: '#/practicar' }),
     h('p', { class: 'muted' }, 'Los sonidos que más cuestan a un hispanohablante. Escucha, compara y practica.'),
     h('div', { class: 'cat-grid' }, entries.map((e) => h('a', {
-      class: 'btn btn-big', href: `#/sonidos/${encodeURIComponent(e.sound)}`, style: e.item ? '' : 'opacity:.6',
+      class: `btn btn-big sound-tile${e.item ? '' : ' empty'}`, href: `#/sonidos/${encodeURIComponent(e.sound)}`,
       'aria-label': `Sonido ${e.sound}${e.item ? '' : ' (sin contenido)'}`,
     }, e.sound))),
     withContent < SOUNDS.length ? h('p', { class: 'muted small' }, `${withContent} de ${SOUNDS.length} sonidos tienen contenido. Los demás aparecen atenuados.`) : null,
@@ -33,7 +33,7 @@ async function list(root) {
       h('p', { class: 'muted' }, pairs
         ? `Oyes una palabra y eliges cuál es entre dos que se confunden (${pairs} pares disponibles).`
         : 'Necesita palabras con pares que se confunden (campo «minimalPairs» en vocabulario). Aún no tienes ninguno.'),
-      pairs ? h('a', { class: 'btn btn-primary btn-block', href: '#/sonidos/escuchar' }, 'Empezar') : null));
+      pairs ? h('a', { class: 'btn btn-cta btn-block', href: '#/sonidos/escuchar' }, 'Empezar') : null));
 }
 
 async function detail(root, sound) {
@@ -84,7 +84,7 @@ async function listen(root) {
       return body.append(h('div', { class: 'card' }, h('h2', {}, 'Terminado'),
         h('p', {}, `${right} de ${questions.length} correctas.`),
         h('p', { class: 'muted small' }, 'Los fallos quedaron registrados en Errores (comprensión). Esta práctica cuenta en el mapa de conocimientos, pero no cambia tu calendario de repaso.'),
-        h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-primary', href: '#/sonidos' }, 'Volver'))));
+        h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-cta', href: '#/sonidos' }, 'Volver'))));
     }
     const q = questions[index];
     const feedback = h('div');
@@ -97,16 +97,17 @@ async function listen(root) {
       buttons.forEach((b) => b.setAttribute('disabled', ''));
       answers.push({ question: q, chosen: opt, at: new Date().toISOString() });
       try { await saveListenSession(db, runId, answers, { startedAt }); } catch { /* el registro de la ronda no debe impedir seguir */ }
+      buttons.forEach((b) => { if (b.textContent === q.answer) b.classList.add('right'); else if (b.textContent === opt) b.classList.add('wrong'); });
       if (opt === q.answer) {
         right += 1;
-        feedback.append(h('div', { class: 'card ok' }, '¡Correcto!'));
+        feedback.append(h('div', { class: 'card ok' }, feedbackHead('ok', '¡Correcto!')));
       } else {
-        feedback.append(h('div', { class: 'card bad' }, `Era «${q.answer}».`));
+        feedback.append(h('div', { class: 'card bad' }, feedbackHead('bad', `Era «${q.answer}».`)));
         try {
           await recordMistake(db, { itemId: q.itemId, category: 'comprension', userAnswer: opt, expected: q.answer });
         } catch (err) { toast(`No se pudo registrar el error: ${err.message}`, { ms: 6000 }); }
       }
-      feedback.append(h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-primary', onclick: () => { index += 1; show(); } }, 'Siguiente')));
+      feedback.append(h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-cta', onclick: () => { index += 1; show(); } }, 'Siguiente')));
     }
   }
   show();

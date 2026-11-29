@@ -28,17 +28,17 @@ export default async function bandeja(root) {
 
     if (!pending.length) {
       body.append(emptyState('La bandeja está vacía. Importa material y envíalo aquí para revisarlo con calma.',
-        h('a', { class: 'btn btn-primary', href: '#/importar' }, 'Importar aprendizaje')));
+        h('a', { class: 'btn btn-cta', href: '#/importar' }, 'Importar aprendizaje')));
     } else {
       body.append(
         h('p', { class: 'muted small' }, `${pending.length} por revisar. Nada entra en tu biblioteca hasta que lo apruebes.`),
-        h('label', { class: 'row', style: 'min-height:44px' },
+        h('label', { class: 'row row-touch' },
           h('input', { type: 'checkbox', 'aria-label': 'Seleccionar todo', checked: selected.size === pending.length,
             onchange: (e) => { if (e.target.checked) pending.forEach((p) => selected.add(p.id)); else selected.clear(); paint(); } }),
           h('span', { class: 'grow' }, 'Seleccionar todo'), h('span', { class: 'badge' }, `${selected.size} seleccionados`)),
         h('ul', { class: 'list' }, classified.map(({ entry, status, existing }) => row(entry, status, existing))),
         h('div', { class: 'btn-row' },
-          h('button', { class: 'btn btn-primary', disabled: !selected.size, onclick: approve }, 'Aprobar seleccionados'),
+          h('button', { class: 'btn btn-cta', disabled: !selected.size, onclick: approve }, 'Aprobar seleccionados'),
           h('button', { class: 'btn', disabled: !selected.size, onclick: discard }, 'Descartar seleccionados')));
     }
 
@@ -66,7 +66,7 @@ export default async function bandeja(root) {
     const levelSel = h('select', { 'aria-label': 'Nivel' }, h('option', { value: '' }, 'Sin nivel'),
       LEVELS.map((l) => h('option', { value: l, selected: it.level === l }, l)));
     return h('li', { class: 'card flat' },
-      h('label', { class: 'row', style: 'min-height:48px' },
+      h('label', { class: 'row row-touch' },
         h('input', { type: 'checkbox', 'aria-label': `Seleccionar ${it.pl}`, checked: selected.has(entry.id),
           onchange: (e) => { if (e.target.checked) selected.add(entry.id); else selected.delete(entry.id); paint(); } }),
         h('div', { class: 'grow' }, h('div', { class: 'title' }, it.pl), h('div', { class: 'muted small' }, it.es || TYPE_LABELS[it.type])),

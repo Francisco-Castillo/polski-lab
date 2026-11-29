@@ -2,7 +2,7 @@ import { ctx } from '../app.js';
 import { h, add, clear } from '../ui/dom.js';
 import { pageHead, fmtDate } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
-import { getSettings, saveSettings } from '../services/settings.js';
+import { getSettings, saveSettings, cleanName } from '../services/settings.js';
 import { speechStatus, loadVoices, speak } from '../services/speech.js';
 import { applyTheme } from '../ui/theme.js';
 import { STORE_NAMES } from '../data/db.js';
@@ -95,7 +95,7 @@ export default async function ajustes(root) {
       if (result.status === 'available') {
         updateStatus.textContent = 'Hay una versión nueva. Al actualizar, la app se reiniciará (tus datos no se tocan).';
         updateBtn.textContent = 'Actualizar ahora';
-        updateBtn.classList.add('btn-primary');
+        updateBtn.classList.add('btn-cta');
         updateBtn.onclick = () => { updateStatus.textContent = 'Actualizando…'; result.activate(); };
       } else {
         updateStatus.textContent = messages[result.status];
@@ -127,11 +127,17 @@ export default async function ajustes(root) {
             h('option', { value: v, selected: v === settings.backupReminderDays }, l)))),
       h('p', { class: 'muted small' }, 'El aviso aparece en Inicio al abrir la app, solo si hay cambios sin respaldar.'),
       h('h3', {}, 'Verificar un backup'), h('p', { class: 'muted small' }, 'Comprueba un archivo sin restaurarlo.'), verifyInput, verifyOut),
-    h('div', { class: 'card' }, h('h2', {}, 'Mi nivel de polaco'),
-      h('label', { class: 'field' }, h('span', {}, 'Nivel que declaro'),
+    h('div', { class: 'card' }, h('h2', {}, 'Tu perfil'),
+      h('label', { class: 'field' }, h('span', {}, 'Tu nombre (opcional)'),
+        h('input', {
+          type: 'text', name: 'name', value: settings.name ?? '', maxlength: 40, autocomplete: 'given-name', autocapitalize: 'words', placeholder: 'Para saludarte en Inicio',
+          oninput: (e) => saveSettings({ name: cleanName(e.target.value) }),
+        })),
+      h('p', { class: 'muted small' }, 'Solo se usa para el saludo y se queda en este dispositivo: no se incluye en los backups ni en el informe.'),
+      h('label', { class: 'field' }, h('span', {}, 'Nivel de polaco que declaro'),
         h('select', { onchange: (e) => saveSettings({ declaredLevel: e.target.value }) },
           ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((l) => h('option', { value: l, selected: l === settings.declaredLevel }, l)))),
-      h('p', { class: 'muted small' }, 'Lo eliges tú. Polski Lab no estima ni verifica niveles; se usa solo en el informe de aprendizaje.')),
+      h('p', { class: 'muted small' }, 'Lo eliges tú. Polski Lab no estima ni verifica niveles; se muestra en Inicio y en el informe de aprendizaje.')),
     h('div', { class: 'card' }, h('h2', {}, 'Apariencia'), themeSeg),
     h('div', { class: 'card' }, h('h2', {}, 'Sesión de estudio'),
       h('label', { class: 'field' }, h('span', {}, 'Elementos nuevos opcionales por sesión'),

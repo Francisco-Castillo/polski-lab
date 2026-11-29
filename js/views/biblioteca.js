@@ -1,6 +1,8 @@
 import { ctx } from '../app.js';
 import { h, icon } from '../ui/dom.js';
-import { pageHead, TYPE_FILTERS, TYPE_LABELS, STATUS_LABELS, SOURCE_LABELS, statusDot, emptyState } from '../ui/components.js';
+import { pageHead, TYPE_FILTERS, TYPE_LABELS, STATUS_LABELS, SOURCE_LABELS, statusDot, emptyState, masteryDots } from '../ui/components.js';
+import { masteryOf } from '../services/mastery.js';
+import { RECALL_TYPES } from '../services/srs.js';
 import { listItems, listCategories, listTags } from '../services/items.js';
 import { inboxCount } from '../services/inbox.js';
 import { SOURCES, LEVELS } from '../data/schema.js';
@@ -14,7 +16,8 @@ export default async function biblioteca(root) {
   };
   const persist = () => { try { sessionStorage.setItem('polski-lab:filtros', JSON.stringify(f)); } catch { /* sin almacenamiento */ } };
 
-  const [categories, tags, pendingInbox] = await Promise.all([listCategories(db), listTags(db), inboxCount(db)]);
+  const [categories, tags, pendingInbox, reviews] = await Promise.all([listCategories(db), listTags(db), inboxCount(db), db.getAll('reviews')]);
+  const reviewOf = new Map(reviews.map((r) => [r.itemId, r]));
   const list = h('ul', { class: 'list' });
   const count = h('p', { class: 'muted small' });
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar por tipo' });
@@ -30,7 +33,9 @@ export default async function biblioteca(root) {
       h('a', { class: 'row', href: `#/biblioteca/item/${encodeURIComponent(i.id)}` },
         statusDot(i.status),
         h('div', { class: 'grow' }, h('div', { class: 'title' }, `${i.favorite ? '★ ' : ''}${i.pl}`), h('div', { class: 'muted small' }, i.es || TYPE_LABELS[i.type])),
-        h('span', { class: 'badge' }, SOURCE_LABELS[i.source] ?? '')))));
+        h('span', { class: 'row-meta' },
+          i.level ? h('span', { class: 'badge' }, i.level) : null,
+          RECALL_TYPES.includes(i.type) ? masteryDots(masteryOf(reviewOf.get(i.id)).level) : null)))));
     if (items.length > 300) list.append(h('li', { class: 'muted small' }, 'Se muestran los primeros 300. Usa la búsqueda o los filtros.'));
   }
 

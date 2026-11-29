@@ -1,6 +1,8 @@
 import { ctx } from '../app.js';
-import { h } from '../ui/dom.js';
+import { h, add } from '../ui/dom.js';
 import { pageHead, STATUS_LABELS, MISTAKE_LABELS, hbars } from '../ui/components.js';
+import { progressRing } from '../ui/dom.js';
+import { masterySummary } from '../services/dashboard.js';
 import { computeStats } from '../services/stats.js';
 import { getSettings } from '../services/settings.js';
 
@@ -13,15 +15,21 @@ export default async function progreso(root) {
   const maxDay = Math.max(1, ...s.last7.map((d) => d.count));
   const tile = (num, label) => h('div', { class: 'tile' }, h('div', { class: 'num' }, String(num)), h('div', { class: 'muted small' }, label));
 
-  root.append(
+  const mastery = masterySummary(items, reviews);
+  add(root,
     pageHead('Progreso'),
+    mastery.total ? h('div', { class: 'card progress-card' },
+      h('div', { class: 'ring-wrap' }, progressRing(mastery.mastered, mastery.total),
+        h('div', { class: 'ring-center' }, h('div', { class: 'ring-num' }, String(mastery.mastered)), h('div', { class: 'ring-of' }, `de ${mastery.total}`))),
+      h('div', { class: 'grow' }, h('h2', {}, 'Elementos dominados'),
+        h('p', { class: 'muted small' }, `${mastery.inProgress} en aprendizaje · ${mastery.notStarted} sin empezar. «Dominado» se calcula con tus repasos reales.`))) : null,
     h('div', { class: 'tiles' },
       tile(s.byStatus.learned, STATUS_LABELS.learned), tile(s.byStatus.learning, STATUS_LABELS.learning),
       tile(s.byStatus.pending, STATUS_LABELS.pending), tile(s.streak, s.streak === 1 ? 'día de racha' : 'días de racha')),
     h('div', { class: 'card' }, h('h2', {}, 'Fortalezas y debilidades'),
       h('p', { class: 'muted small' }, 'Qué vas dominando y qué refuerzo necesitas, con datos reales de tu práctica.'),
       h('div', { class: 'btn-row' },
-        h('a', { class: 'btn btn-primary', href: '#/mapa' }, 'Mapa de conocimientos'),
+        h('a', { class: 'btn btn-cta', href: '#/mapa' }, 'Mapa de conocimientos'),
         h('a', { class: 'btn', href: '#/objetivos' }, 'Objetivos semanales'),
         h('a', { class: 'btn', href: '#/informe' }, 'Informe para ChatGPT'))),
     h('div', { class: 'card' },

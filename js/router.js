@@ -1,5 +1,6 @@
 // Navegación por hash (#/inicio, #/biblioteca/item/word-kot…). Funciona en GitHub Pages sin configuración.
 import { h, clear, icon } from './ui/dom.js';
+import { brand } from './ui/components.js';
 
 export const TABS = [
   { tab: 'inicio', label: 'Inicio', icon: 'home', href: '#/inicio' },
@@ -41,11 +42,25 @@ const ROUTES = [
   { re: /^\/exportar$/, tab: null, load: () => import('./views/exportar.js') },
 ];
 
+// Accesos secundarios: solo se ven en la barra lateral de escritorio (≥ 1024 px).
+export const EXTRA_LINKS = [
+  { label: 'Buscar', icon: 'search', href: '#/buscar' },
+  { label: 'Diario', icon: 'book', href: '#/diario' },
+  { label: 'Supervivencia', icon: 'compass', href: '#/supervivencia' },
+  { label: 'Sonidos', icon: 'sound', href: '#/sonidos' },
+  { label: 'Mapa y objetivos', icon: 'map', href: '#/mapa' },
+  { label: 'Ajustes', icon: 'settings', href: '#/ajustes' },
+];
+
 export const go = (path) => { location.hash = `#${path}`; };
 
 export function startRouter({ view, nav }) {
-  clear(nav).append(h('div', { class: 'nav-inner' }, TABS.map((t) =>
-    h('a', { href: t.href, dataset: { tab: t.tab } }, icon(t.icon), h('span', {}, t.label)))));
+  clear(nav).append(
+    h('a', { class: 'nav-brand', href: '#/inicio', 'aria-label': 'Polski Lab, inicio' }, brand({ size: 36 })),
+    h('div', { class: 'nav-inner' }, TABS.map((t) =>
+      h('a', { href: t.href, dataset: { tab: t.tab } }, icon(t.icon), h('span', {}, t.label)))),
+    h('div', { class: 'nav-extra' }, EXTRA_LINKS.map((l) =>
+      h('a', { href: l.href, dataset: { path: l.href.slice(1) } }, icon(l.icon, 20), h('span', {}, l.label)))));
 
   let current = 0;
   let cleanup = null;
@@ -63,7 +78,11 @@ export function startRouter({ view, nav }) {
     clear(view);
     view.classList.toggle('fullscreen', Boolean(route.fullscreen));
     nav.hidden = Boolean(route.fullscreen);
-    nav.querySelectorAll('a').forEach((a) => (a.dataset.tab === route.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    document.body.classList.toggle('no-nav', Boolean(route.fullscreen));
+    nav.querySelectorAll('a[data-tab]').forEach((a) => (a.dataset.tab === route.tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    nav.querySelectorAll('a[data-path]').forEach((a) => (path.startsWith(a.dataset.path) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    // En escritorio, si un acceso secundario está activo, la pestaña principal no se resalta a la vez.
+    if (nav.querySelector('a[data-path][aria-current]')) nav.dataset.extra = ''; else delete nav.dataset.extra;
 
     try {
       const mod = await route.load();

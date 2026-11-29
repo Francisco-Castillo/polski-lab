@@ -39,6 +39,7 @@ const btn = (label, root = document) => [...root.querySelectorAll('button, a')].
 const visit = async (path) => {
   location.hash = `#${path}`; await sleep(120);
   // Ninguna pantalla debe mostrar "null", "undefined" ni "[object …]" (típico de pasar null a Element.append).
+  if (view.querySelectorAll('.btn-cta').length > 1) { failures++; console.log(`✗ Más de un botón coral en ${path}`); }
   if (/null|undefined|\[object/.test(view.textContent)) { failures++; console.log(`✗ Texto basura en ${path}: ${view.textContent.match(/.{0,30}(null|undefined|\[object).{0,20}/)?.[0]}`); }
 };
 const type = (el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -59,11 +60,31 @@ const seed = {
 
 await visit('/inicio');
 check(text().includes('Empieza tu biblioteca'), 'Inicio vacío invita a importar');
-check(nav.querySelectorAll('a').length === 5 && !nav.hidden, 'Barra inferior con 5 pestañas');
+check(view.querySelector('.hero .btn-cta')?.textContent === 'Importar aprendizaje' && view.querySelectorAll('.btn-cta').length === 1, 'Primer uso: el botón coral es importar aprendizaje');
+check(nav.querySelectorAll('.nav-inner a').length === 5 && !nav.hidden, 'Barra inferior con 5 pestañas');
+check(nav.querySelector('.nav-brand')?.textContent.includes('Polski Lab') && nav.querySelectorAll('.nav-extra a').length === 6, 'La navegación incluye la marca y los accesos secundarios (visibles en escritorio)');
+check([...nav.querySelectorAll('.nav-inner a')].every((a) => a.querySelector('svg') && a.querySelector('span').textContent.length > 2), 'Cada pestaña lleva icono y etiqueta');
+check(view.querySelector('h1 .brand .logo-mark') && view.querySelector('h1').textContent.includes('Polski Lab'), 'Inicio muestra la marca con el nombre');
 
 await imp.applyImport(ctx.db, await imp.analyzeImport(ctx.db, JSON.stringify(seed)));
 await visit('/ajustes'); await visit('/inicio');
 check(text().includes('Empezar sesión'), 'Inicio muestra "Empezar sesión"');
+// --- Rediseño, etapa 3: dashboard ---
+check(/^(Buenos días|Buenas tardes|Buenas noches)$/.test(view.querySelector('.greet-title')?.textContent), 'Saludo según la hora (sin nombre todavía)');
+check(view.querySelector('.greet .badge')?.textContent === 'Nivel A1', 'Muestra el nivel declarado');
+check(view.querySelector('.hero')?.textContent.includes('Hoy toca') && view.querySelectorAll('.btn-cta').length === 1, 'Tarjeta principal con UN solo botón coral');
+check(view.querySelectorAll('.stat').length === 2 && view.querySelector('.progress-card .ring') && view.querySelectorAll('.quick-grid .quick').length === 6, 'Tarjetas de repaso y errores, progreso con anillo y 6 accesos rápidos');
+check(view.querySelector('.progress-card').textContent.includes('dominad') && !/%/.test(view.querySelector('.progress-card').textContent), 'El progreso se expresa en elementos dominados, sin porcentajes');
+btn('Empezar sesión', view).click(); await sleep(250);
+check(location.hash.startsWith('#/sesion/'), 'El botón coral empieza la sesión recomendada directamente');
+for (const sx of await ctx.db.getAll('sessions')) if (!sx.finishedAt) await ctx.db.put('sessions', { ...sx, finishedAt: new Date().toISOString() });
+await visit('/ajustes');
+const nameIn = view.querySelector('input[name=name]');
+check(nameIn && text().includes('no se incluye en los backups'), 'Ajustes tiene el campo «Tu nombre» y explica su privacidad');
+nameIn.value = '  Francisco '; nameIn.dispatchEvent(new Event('input', { bubbles: true }));
+check(JSON.parse(localStorage.getItem('polski-lab:settings')).name === 'Francisco', 'El nombre se guarda limpio');
+await visit('/inicio');
+check(/^(Buenos días|Buenas tardes|Buenas noches), Francisco$/.test(view.querySelector('.greet-title')?.textContent), 'El saludo incluye el nombre');
 
 await visit('/biblioteca');
 check(text().includes('7 elementos') && text().includes('Jak się masz dzisiaj'), 'Biblioteca lista los elementos');
@@ -96,13 +117,13 @@ check(text().includes('Sesión de estudio') && text().includes('Constructor de f
 btn('Empezar', view).click(); await sleep(150);
 check(location.hash.startsWith('#/sesion/') && nav.hidden, 'La sesión abre a pantalla completa (sin barra inferior)');
 const sid = decodeURIComponent(location.hash.split('/')[2]);
-let steps = 0; let wrongGiven = 0;
+let steps = 0; let wrongGiven = 0; let fbOk = false; let fbBad = false; let learnSeen = false; let qSeen = false;
 for (let guard = 0; guard < 40 && !text().includes('Sesión terminada'); guard++) {
   const session = await ctx.db.get('sessions', sid);
   const step = session.queue[session.index];
   const e = step.exercise;
   check(!/null|undefined|\[object/.test(text()), `Sin textos basura en el paso ${guard} (${step.step}/${e.kind})`);
-  if (e.kind === 'learn') { btn('Entendido', view).click(); }
+  if (e.kind === 'learn') { if (!learnSeen) { learnSeen = true; check(view.querySelector('.vocab-card .vocab-pl') && view.querySelectorAll('.btn-cta').length === 1 && view.querySelector('.btn-cta').textContent === 'Entendido', 'Tarjeta nueva: vocabulario destacado y botón coral «Entendido»'); } btn('Entendido', view).click(); }
   else {
     const wrong = steps % 3 === 1; // falla uno de cada tres
     if (view.querySelector('.tokens')) {
@@ -113,9 +134,15 @@ for (let guard = 0; guard < 40 && !text().includes('Sesión terminada'); guard++
         tok.click(); used.add(tok);
       }
     } else view.querySelector('input.answer-input').value = wrong ? 'zzz' : e.answers[0].toLowerCase();
+    if (!qSeen) { qSeen = true; check(view.querySelector('.q-card .prompt') && view.querySelectorAll('.btn-cta').length === 1 && view.querySelector('.btn-cta').textContent === 'Comprobar', 'Pregunta destacada y botón coral «Comprobar»'); }
     btn('Comprobar', view).click(); await sleep(20);
-    if (view.querySelector('.card.ok')) btn('Bien', view).click();
-    else { wrongGiven++; btn('Continuar', view).click(); }
+    if (view.querySelector('.card.ok')) {
+      if (!fbOk) { fbOk = true; check(view.querySelector('.card.ok .fb-head svg') && view.querySelectorAll('.btn-cta').length === 1 && view.querySelector('.btn-cta').textContent === 'Bien', 'Acierto: icono + texto y un único botón coral («Bien»)'); }
+      btn('Bien', view).click();
+    } else {
+      if (!fbBad) { fbBad = true; check(view.querySelector('.card.bad .fb-head svg') && view.querySelector('.card.bad .fb-head strong') && view.querySelectorAll('.btn-cta').length === 1 && view.querySelector('.btn-cta').textContent === 'Continuar', 'Error: icono + texto y un único botón coral («Continuar»)'); }
+      wrongGiven++; btn('Continuar', view).click();
+    }
     steps++;
   }
   await sleep(80);
@@ -205,6 +232,9 @@ await ctx.db.put('items', { id: 'word-laska', type: 'word', pl: 'łaska', es: 'g
 await ctx.db.put('items', { id: 'note-s', type: 'note', pl: 'ś', category: 'sonidos', explanation: 'Texto de prueba del sonido.', examples: [{ pl: 'środa', es: 'miércoles' }] });
 await visit('/biblioteca/item/word-dziekuje');
 check(text().includes('Se pronuncia (aprox.)') && text().includes('yen-KU-ye') && text().includes('2.ª (ku)'), 'Detalle muestra la pronunciación aproximada y la sílaba tónica');
+check(view.querySelector('.pron .pron-approx')?.textContent === 'yen-KU-ye', 'La aproximación va destacada en su propio bloque');
+check(view.querySelector('.vocab-card .vocab-pl')?.textContent === 'Dziękuję' && view.querySelector('.vocab-card .vocab-es')?.textContent === 'Gracias', 'Detalle: palabra polaca destacada y traducción diferenciada');
+check(view.querySelector('.vocab-card .mastery')?.getAttribute('aria-label')?.startsWith('Dominio: ') && view.querySelectorAll('.vocab-card .mastery i').length === 4, 'Detalle: indicador de dominio de 4 puntos con texto accesible');
 check(text().includes('no una transcripción fonética exacta'), 'La aproximación se presenta como ayuda, no como transcripción exacta');
 await sleep(300);
 check(text().includes('Sin audio en este dispositivo') && !view.querySelector('.player .seg'), 'Sin voz polaca el reproductor lo dice en vez de fingir audio');
@@ -222,6 +252,16 @@ btn('Escuchar', view).click(); await sleep(60);
 check(spoken.length === 1 && spoken[0].rate === 0.5 && spoken[0].lang === 'pl-PL' && spoken[0].text === 'Dziękuję' && !('pitch' in spoken[0]), 'Escuchar usa pl-PL a 0,5× sin tocar el tono');
 btn('Escuchar', view).click(); await sleep(60);
 check(spoken.length === 2, 'Escuchar de nuevo repite');
+check(!view.querySelector('.player').classList.contains('playing'), 'Sin evento de inicio no se muestra el indicador');
+spoken[1].onstart(); await sleep(10);
+check(view.querySelector('.player').classList.contains('playing') && view.querySelector('.player .eq'), 'Indicador de reproducción al empezar a sonar');
+spoken[0].onend(); await sleep(10);
+check(view.querySelector('.player').classList.contains('playing'), 'El final tardío de una reproducción anterior no apaga la nueva');
+spoken[1].onend(); await sleep(10);
+check(!view.querySelector('.player').classList.contains('playing'), 'El indicador se apaga al terminar');
+btn('Escuchar', view).click(); await sleep(40); spoken[2].onstart(); await sleep(10);
+view.querySelector('[aria-label="Detener"]').click(); await sleep(10);
+check(!view.querySelector('.player').classList.contains('playing'), 'Detener apaga el indicador');
 view.querySelector('[aria-label="Detener"]').click();
 check(cancelled >= 3, 'Detener cancela la reproducción');
 await visit('/inicio'); await visit('/biblioteca/item/word-dziekuje'); await sleep(200);
@@ -438,6 +478,64 @@ check(!ctxText.includes('Dzisiaj mam kot') , 'El texto del diario no se incluye'
 check(text().includes('Descargar Markdown') && text().includes('Descargar JSON') && text().includes('Copiar resumen'), 'El informe ofrece copiar, Markdown y JSON');
 await visit('/exportar');
 check(text().includes('Informe de aprendizaje') && text().includes('no se puede restaurar'), 'Exportar enlaza el informe (que no es un backup)');
+
+// --- Rediseño, etapa 2: navegación ---
+await visit('/inicio');
+check(!nav.hasAttribute('data-extra') && nav.querySelector('.nav-inner a[aria-current="page"]')?.dataset.tab === 'inicio' && !document.body.classList.contains('no-nav'), 'Inicio resalta su pestaña');
+await visit('/diario');
+check(nav.hasAttribute('data-extra') && nav.querySelector('.nav-extra a[aria-current="page"]')?.textContent.includes('Diario') && nav.querySelector('.nav-inner a[aria-current="page"]')?.dataset.tab === 'practicar', 'Un acceso secundario activo se marca (y la pestaña de su sección sigue activa en móvil)');
+await visit('/sesion/ses-pron');
+check(document.body.classList.contains('no-nav') && nav.hidden, 'La sesión a pantalla completa quita la navegación (también la barra lateral)');
+await visit('/inicio');
+check(!document.body.classList.contains('no-nav') && !nav.hidden, 'Al salir de la sesión vuelve la navegación');
+
+// --- Rediseño, etapa 4: experiencias de aprendizaje ---
+await visit('/biblioteca');
+check(view.querySelector('.list .row-meta .mastery') && [...view.querySelectorAll('.list .row-meta .badge')].some((b) => b.textContent === 'A1'), 'Lista de vocabulario: nivel e indicador de dominio en cada fila');
+await visit('/progreso');
+check(view.querySelector('.progress-card .ring') && view.querySelectorAll('.btn-cta').length === 1, 'Progreso: anillo de elementos dominados y una sola acción principal');
+await visit('/mapa');
+check(view.querySelectorAll('.list .cat-icon svg').length === 8, 'Mapa: cada categoría con su icono');
+await visit('/sonidos');
+check(view.querySelectorAll('.sound-tile').length === 15, 'Sonidos: 15 fichas');
+btn('Empezar', view).click(); await sleep(150);
+const optBtns = [...view.querySelectorAll('.listen-options button')];
+optBtns.find((b) => ['dziekuje', 'laska'].includes(b.textContent)).click(); await sleep(80);
+check(view.querySelector('.listen-options .right') && view.querySelector('.listen-options .wrong') && view.querySelector('.card.bad .fb-head svg') && view.querySelectorAll('.btn-cta').length === 1, 'Escuchar y elegir: respuesta correcta e incorrecta marcadas con icono, texto y un botón coral');
+
+// --- Rediseño, etapa 5: tema y barra del navegador ---
+const metas = () => [...document.head.querySelectorAll('meta[name=theme-color]')].map((m) => m.getAttribute('content'));
+await visit('/ajustes');
+btn('Oscuro', view).click();
+check(document.documentElement.dataset.theme === 'dark' && metas().every((c) => c === '#0f1b1e'), 'Tema oscuro forzado: la barra del navegador también');
+btn('Claro', view).click();
+check(document.documentElement.dataset.theme === 'light' && metas().every((c) => c === '#faf6ee'), 'Tema claro forzado: la barra del navegador también');
+btn('Automático', view).click();
+check(!document.documentElement.dataset.theme && metas().join() === '#faf6ee,#0f1b1e', 'Automático: cada barra sigue a su tema del sistema');
+
+// --- Rediseño, etapa 5: auditoría de todas las pantallas ---
+const ROUTES = ['/inicio', '/practicar', '/biblioteca', '/biblioteca/nuevo', '/biblioteca/editar/word-kot', '/biblioteca/item/word-kot', '/biblioteca/item/verb-miec',
+  '/errores', '/progreso', '/mapa', '/mapa/vocabulario', '/mapa/genero', '/objetivos', '/informe', '/ajustes', '/importar', '/exportar', '/bandeja', '/buscar',
+  '/historial', '/diario', '/diario/nuevo', '/sonidos', '/sonidos/' + encodeURIComponent('ś'), '/supervivencia', '/supervivencia/c/' + encodeURIComponent('Supermercado'),
+  '/supervivencia/s/sit-supermercado'];
+const nameOf = (el) => (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim();
+const problems = [];
+for (const route of ROUTES) {
+  await visit(route === '/inicio' ? '/ajustes' : '/inicio'); await visit(route); await sleep(60);
+  const bad = (msg) => problems.push(`${route}: ${msg}`);
+  if (view.querySelectorAll('h1').length !== 1) bad(`h1 = ${view.querySelectorAll('h1').length}`);
+  for (const el of view.querySelectorAll('button, a[href], [role=button]')) if (!nameOf(el)) bad(`control sin nombre accesible (${el.outerHTML.slice(0, 60)})`);
+  for (const el of view.querySelectorAll('input:not([type=hidden]):not([type=file]), select, textarea')) {
+    if (!(el.getAttribute('aria-label') || el.closest('label') || el.getAttribute('aria-labelledby'))) bad(`campo sin etiqueta (${el.outerHTML.slice(0, 60)})`);
+  }
+  for (const el of view.querySelectorAll('input[type=file]')) if (!el.getAttribute('aria-label')) bad('selector de archivo sin etiqueta');
+  for (const el of view.querySelectorAll('svg')) if (el.getAttribute('aria-hidden') !== 'true' && !(el.getAttribute('role') === 'img' && el.getAttribute('aria-label'))) bad('svg sin aria-hidden ni etiqueta');
+  for (const el of view.querySelectorAll('[style]')) if (!/^(width|height):\s*[\d.]+%;?$/.test(el.getAttribute('style'))) bad(`estilo en línea (${el.getAttribute('style')})`);
+  if (view.querySelectorAll('.btn-cta').length > 1) bad('más de un botón coral');
+  if (/null|undefined|\[object/.test(view.textContent)) bad('texto basura');
+}
+check(problems.length === 0, `Auditoría de ${ROUTES.length} pantallas (un h1, nombres accesibles, campos etiquetados, iconos decorativos, sin estilos en línea, un botón coral)`);
+for (const m of problems) console.log(`   · ${m}`);
 
 console.log(failures ? `\n${failures} comprobaciones fallidas` : '\nTodas las comprobaciones de interfaz pasaron');
 process.exit(failures ? 1 : 0);

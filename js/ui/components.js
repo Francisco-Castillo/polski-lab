@@ -1,9 +1,10 @@
 // Componentes y etiquetas compartidas por las vistas.
-import { h, add, icon } from './dom.js';
+import { h, add, icon, logoMark } from './dom.js';
 import { toast } from './dialog.js';
 import { speak, stopSpeaking, speechStatus, RATES, normalizeRate } from '../services/speech.js';
 import { getSettings, saveSettings } from '../services/settings.js';
 import { pronunciationLines, hasPronunciationData, splitIntoParts, APPROX_DISCLAIMER } from '../services/pronunciation.js';
+import { MASTERY_LABELS, MASTERY_DOTS, masteryFill } from '../services/mastery.js';
 
 export const TYPE_LABELS = {
   word: 'Palabra', phrase: 'Frase', verb: 'Verbo', grammar: 'Gramática',
@@ -47,7 +48,18 @@ let voiceChecked = false;
 export function audioPlayer(text, { parts = true } = {}) {
   const box = h('div', { class: 'player' });
   let rate = normalizeRate(getSettings().speechRate);
-  const say = (t) => speak(t, { ...playOptions(), rate }).catch((err) => toast(err.message, { ms: 7000 }));
+  let token = 0;
+  const setPlaying = (on) => box.classList.toggle('playing', on);
+  // Indicador de reproducción: se enciende con el evento «start» del sintetizador y se apaga al terminar
+  // (solo si sigue siendo la misma reproducción: una nueva cancela la anterior y su «end» llega tarde).
+  const say = (t) => {
+    const mine = ++token;
+    return speak(t, {
+      ...playOptions(), rate,
+      onStart: () => { if (mine === token) setPlaying(true); },
+      onEnd: () => { if (mine === token) setPlaying(false); },
+    }).catch((err) => { setPlaying(false); toast(err.message, { ms: 7000 }); });
+  };
 
   const speedSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Velocidad' });
   const paintSpeed = () => speedSeg.replaceChildren(...RATES.map((r) => h('button', {
@@ -58,11 +70,12 @@ export function audioPlayer(text, { parts = true } = {}) {
 
   const pieces = parts ? splitIntoParts(text) : [];
   add(box,
-    h('button', { class: 'btn', type: 'button', 'aria-label': `Escuchar: ${text}`, onclick: () => say(text) }, icon('sound'), ' Escuchar'),
-    h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'Detener', onclick: () => stopSpeaking() }, '■'),
+    h('button', { class: 'btn', type: 'button', 'aria-label': `Escuchar: ${text}`, onclick: () => say(text) },
+      icon('sound'), ' Escuchar', h('span', { class: 'eq', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'))),
+    h('button', { class: 'btn btn-icon', type: 'button', 'aria-label': 'Detener', onclick: () => { token += 1; setPlaying(false); stopSpeaking(); } }, '■'),
     speedSeg,
     pieces.length ? h('details', { class: 'parts' }, h('summary', { class: 'small muted' }, 'Repetir por partes'),
-      h('div', { class: 'chips', style: 'flex-wrap:wrap' }, pieces.map((p) => h('button', { class: 'chip', type: 'button', onclick: () => say(p) }, `▶ ${p}`)))) : null);
+      h('div', { class: 'chips wrap' }, pieces.map((p) => h('button', { class: 'chip', type: 'button', onclick: () => say(p) }, `▶ ${p}`)))) : null);
 
   if (!voiceChecked) {
     speechStatus({ preferredURI: getSettings().voiceURI }).then((st) => {
@@ -73,15 +86,47 @@ export function audioPlayer(text, { parts = true } = {}) {
   return box;
 }
 
-/** Tarjeta con los datos de pronunciación (elemento o ejemplo). null si no hay ninguno. */
+/**
+ * Datos de pronunciación (elemento o ejemplo): la aproximación para hispanohablantes destacada, el resto
+ * (sílabas, tónica, IPA, notas) en una cuadrícula y la advertencia de que es una ayuda. null si no hay nada.
+ */
 export function pronunciationCard(obj, { legacy } = {}) {
   if (!hasPronunciationData(obj)) return legacy ? h('div', { class: 'sub small' }, `Pronunciación: ${legacy}`) : null;
-  return h('dl', { class: 'card kv pron' },
-    pronunciationLines(obj).map((l) => [h('dt', {}, l.label),
+  const lines = pronunciationLines(obj);
+  const approx = lines.find((l) => l.label === 'Se pronuncia (aprox.)');
+  const rest = lines.filter((l) => l !== approx);
+  return h('section', { class: 'card pron' },
+    approx ? h('div', {}, h('div', { class: 'eyebrow' }, approx.label), h('div', { class: 'pron-approx' }, approx.value)) : null,
+    rest.length ? h('dl', { class: 'kv' }, rest.map((l) => [h('dt', {}, l.label),
       h('dd', {}, l.syllables
         ? l.syllables.map((x, i) => [i ? ' · ' : '', x.stressed ? h('strong', { class: 'stress' }, x.text) : x.text])
-        : l.value)]),
-    obj.pronunciation_approx_es ? h('p', { class: 'muted small', style: 'grid-column:1/-1' }, APPROX_DISCLAIMER) : null);
+        : l.value)])) : null,
+    approx ? h('p', { class: 'small pron-note' }, APPROX_DISCLAIMER) : null);
+}
+
+/** Indicador de dominio: 4 puntos según el nivel calculado (con su nombre como texto accesible). */
+export function masteryDots(level, { text = false } = {}) {
+  const fill = masteryFill(level);
+  return h('span', { class: 'mastery', dataset: { level }, role: 'img', 'aria-label': `Dominio: ${MASTERY_LABELS[level]}`, title: `Dominio: ${MASTERY_LABELS[level]}` },
+    Array.from({ length: MASTERY_DOTS }, (_, i) => h('i', { class: i < fill ? 'on' : '' })),
+    text ? h('span', { class: 'mastery-text' }, MASTERY_LABELS[level]) : null);
+}
+
+/** Cabecera de un resultado: icono + texto (el color nunca es el único aviso). kind: 'ok' | 'bad'. */
+export function feedbackHead(kind, text) {
+  return h('div', { class: 'fb-head' }, icon(kind === 'ok' ? 'check' : 'close', 22), h('strong', {}, text));
+}
+
+/** Tarjeta de vocabulario: palabra destacada, traducción diferenciada, etiquetas, dominio y audio. */
+export function vocabCard(item, { mastery = null, player = true } = {}) {
+  return h('section', { class: 'vocab-card' },
+    h('div', { class: 'vocab-tags' },
+      item.level ? h('span', { class: 'badge' }, item.level) : null,
+      item.category ? h('span', { class: 'badge badge-soft' }, item.category) : null,
+      mastery ? masteryDots(mastery.level, { text: true }) : null),
+    h('div', { class: 'vocab-pl', lang: 'pl' }, item.pl),
+    item.es ? h('div', { class: 'vocab-es', lang: 'es' }, item.es) : null,
+    player ? audioPlayer(item.pl) : null);
 }
 
 export const statusDot = (status) => h('span', { class: `dot ${status ?? 'pending'}`, title: STATUS_LABELS[status] ?? '' });
@@ -124,4 +169,9 @@ export function weekCard(p) {
     p.writing.target ? goalRow('Entradas de diario', p.writing.done, p.writing.target) : null,
     h('p', { class: 'muted small' }, 'Los objetivos son una guía: cada semana empieza de cero y nada se pierde si un día no practicas.'),
     h('a', { class: 'btn', href: '#/objetivos' }, 'Ajustar objetivos'));
+}
+
+/** Marca: isotipo + «Polski Lab» (el nombre siempre con presencia). */
+export function brand({ size = 34 } = {}) {
+  return h('span', { class: 'brand' }, logoMark(size), h('span', { class: 'wordmark' }, h('span', { class: 'w1' }, 'Polski'), ' ', h('span', { class: 'w2' }, 'Lab')));
 }

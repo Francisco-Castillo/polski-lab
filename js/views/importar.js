@@ -82,7 +82,7 @@ export default async function importar(root) {
           ? ` · ${plan.extras.reviews.length} repasos · ${plan.extras.mistakes.length} errores · ${plan.extras.sessions.length} sesiones · ${plan.extras.journal.length} entradas de diario` : '') + '.'),
       plan.migration.applied.length ? h('p', { class: 'small' }, `Formato antiguo migrado automáticamente (${plan.migration.applied.join(', ')}).`) : null,
       h('ul', { class: 'list' }, Object.entries(STATUS_TEXT).filter(([k]) => c[k]).map(([k, label]) =>
-        h('li', { class: 'row', style: 'min-height:44px' }, h('span', { class: 'grow' }, label), h('span', { class: 'badge' }, String(c[k])))))));
+        h('li', { class: 'row row-touch' }, h('span', { class: 'grow' }, label), h('span', { class: 'badge' }, String(c[k])))))));
 
     if (plan.checksum.present && plan.checksum.valid === false) {
       out.append(h('div', { class: 'card bad' }, h('strong', {}, 'La huella de integridad no coincide. '),
@@ -100,13 +100,13 @@ export default async function importar(root) {
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Modo de importación' },
         [['merge', 'Añadir a mi biblioteca'], ['replace', 'Restaurar (reemplazar todo)']].map(([v, l]) =>
           h('button', { type: 'button', 'aria-pressed': String(mode === v), onclick: () => { mode = v; renderPlan(); } }, l))),
-      mode === 'replace' ? h('p', { class: 'small', style: 'color:var(--bad)' }, 'Se borrará todo lo que tienes ahora y se sustituirá por el contenido del archivo. Antes se descargará un backup de tu estado actual.')
+      mode === 'replace' ? h('p', { class: 'small text-bad' }, 'Se borrará todo lo que tienes ahora y se sustituirá por el contenido del archivo. Antes se descargará un backup de tu estado actual.')
         : h('p', { class: 'small muted' }, 'No se borra ni se sobrescribe nada sin que tú lo elijas.')));
 
     if (mode === 'merge') renderMerge();
 
     add(out, h('div', { class: 'btn-row' },
-      mode === 'merge' ? h('button', { class: 'btn btn-big btn-primary', onclick: sendToInbox }, 'Enviar a la bandeja') : null,
+      mode === 'merge' ? h('button', { class: 'btn btn-big btn-cta', onclick: sendToInbox }, 'Enviar a la bandeja') : null,
       h('button', { class: `btn btn-big ${mode === 'replace' ? 'btn-danger' : ''}`, onclick: confirmAndApply },
         mode === 'replace' ? 'Restaurar todo…' : 'Importar directamente…')),
     mode === 'merge' ? h('p', { class: 'small muted' }, 'La bandeja guarda el material para revisarlo y clasificarlo con calma; no cambia tu biblioteca hasta que apruebes cada elemento.') : null);
@@ -116,7 +116,7 @@ export default async function importar(root) {
     const cats = imp.previewCategories(plan);
     if (cats.length > 1 || (cats.length === 1)) {
       out.append(h('div', { class: 'card' }, h('h3', {}, 'Categorías a importar'),
-        cats.map((cat) => h('label', { class: 'row', style: 'min-height:48px' },
+        cats.map((cat) => h('label', { class: 'row row-touch' },
           h('input', { type: 'checkbox', checked: plan.entries.filter((e) => e.category === cat.name).some((e) => e.selected), onchange: (e) => { imp.setCategorySelected(plan, cat.name, e.target.checked); } }),
           h('span', { class: 'grow' }, cat.name), h('span', { class: 'badge' }, String(cat.count))))));
     }
@@ -125,7 +125,7 @@ export default async function importar(root) {
       if (!entries.length) continue;
       out.append(h('div', { class: 'card' }, h('h3', {}, title),
         h('p', { class: 'small muted' }, status === 'conflict' ? 'Ya tienes un elemento con el mismo id pero distinto contenido. Elige qué hacer en cada caso.' : 'Parecen el mismo contenido que algo que ya tienes, con otro id.'),
-        entries.slice(0, 40).map((e) => h('div', { class: 'row', style: 'flex-wrap:wrap' },
+        entries.slice(0, 40).map((e) => h('div', { class: 'row wrap' },
           h('div', { class: 'grow' },
             h('div', { class: 'title' }, `${e.item.pl}${e.item.es ? ` — ${e.item.es}` : ''}`),
             h('div', { class: 'muted small' }, `Tuyo: ${e.existing.pl}${e.existing.es ? ` — ${e.existing.es}` : ''} (${TYPE_LABELS[e.existing.type]})`)),
@@ -143,7 +143,7 @@ export default async function importar(root) {
       clear(out).append(h('div', { class: 'card ok' }, h('h2', {}, 'Enviado a la bandeja'),
         h('p', {}, `${r.added} elementos por revisar` + (r.alreadyInInbox ? ` · ${r.alreadyInInbox} ya estaban en la bandeja` : '')
           + (r.skipped ? ` · ${r.skipped} omitidos (no válidos, ya los tienes o repetidos)` : '') + '.'),
-        h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-primary', href: '#/bandeja' }, 'Revisar bandeja'))));
+        h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-cta', href: '#/bandeja' }, 'Revisar bandeja'))));
     } catch (err) {
       showError(err.message);
     }
@@ -191,8 +191,8 @@ export default async function importar(root) {
         ['Añadidos', r.added], ['Reemplazados', r.replaced], ['Guardados como copia', r.keptBoth], ['Omitidos', r.skipped],
         ['No válidos', r.invalid], ['Repasos importados', r.reviewsAdded], ['Errores importados', r.mistakesAdded], ['Sesiones importadas', r.sessionsAdded],
         ['Entradas de diario', r.journalAdded], ['Versiones anteriores', r.changesAdded],
-      ].filter(([, n]) => n).map(([l, n]) => h('li', { class: 'row', style: 'min-height:44px' }, h('span', { class: 'grow' }, l), h('span', { class: 'badge' }, String(n))))),
-      h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-primary', href: '#/biblioteca' }, 'Ver biblioteca'))));
+      ].filter(([, n]) => n).map(([l, n]) => h('li', { class: 'row row-touch' }, h('span', { class: 'grow' }, l), h('span', { class: 'badge' }, String(n))))),
+      h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-cta', href: '#/biblioteca' }, 'Ver biblioteca'))));
   }
 
   async function copyPrompt() {

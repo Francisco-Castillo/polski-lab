@@ -40,7 +40,7 @@ export default async function errores(root) {
   root.append(h('div', { class: 'card' },
     h('h2', {}, 'Por categoría'),
     hbars(Object.entries(countByCategory(all, { onlyUnresolved: true })).map(([c, n]) => ({ label: MISTAKE_LABELS[c], value: n }))),
-    h('button', { class: 'btn btn-primary btn-block', disabled: !pending.length, onclick: () => launch('errors') },
+    h('button', { class: 'btn btn-cta btn-block', disabled: !pending.length, onclick: () => launch('errors') },
       pending.length ? `Practicar mis errores (${pending.length})` : 'Sin errores pendientes')));
 
   const weak = weakTopics(all);
@@ -49,7 +49,7 @@ export default async function errores(root) {
       h('p', { class: 'muted small' }, 'Categorías con errores sin resolver. La tendencia compara los últimos 14 días con los 14 anteriores.'),
       h('ul', { class: 'list' }, weak.slice(0, 4).map((w) => {
         const rec = RECOMMENDATIONS[w.category];
-        return h('li', { class: 'row', style: 'flex-wrap:wrap' },
+        return h('li', { class: 'row wrap' },
           h('div', { class: 'grow' }, h('div', { class: 'title' }, MISTAKE_LABELS[w.category]),
             h('div', { class: 'muted small' }, `${w.active} sin resolver · ${TREND[w.trend]}`)),
           rec ? (rec.route ? h('a', { class: 'btn', href: `#${rec.route}` }, rec.label) : h('button', { class: 'btn', onclick: () => launch(rec.mode) }, rec.label)) : null);

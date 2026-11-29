@@ -21,9 +21,9 @@ async function lista(root) {
   const { db } = ctx;
   const entries = await journal.listEntries(db);
   const mistakes = await db.getAll('mistakes');
-  add(root, pageHead('Diario', { back: '#/practicar', right: h('a', { class: 'btn btn-primary', href: '#/diario/nuevo' }, 'Escribir') }),
+  add(root, pageHead('Diario', { back: '#/practicar', right: h('a', { class: 'btn btn-cta', href: '#/diario/nuevo' }, 'Escribir') }),
     h('p', { class: 'muted small' }, 'Escribe unas frases en polaco cada día. Tu texto original se guarda tal cual: nunca se corrige ni se reemplaza.'));
-  if (!entries.length) return add(root, emptyState('Aún no has escrito nada. Empieza con 3 a 5 frases sobre tu día.', h('a', { class: 'btn btn-primary', href: '#/diario/nuevo' }, 'Escribir la primera entrada')));
+  if (!entries.length) return add(root, emptyState('Aún no has escrito nada. Empieza con 3 a 5 frases sobre tu día.', h('a', { class: 'btn', href: '#/diario/nuevo' }, 'Escribir la primera entrada')));
 
   const stats = new Map(entries.map((e) => [e.id, journal.entryStats(e, mistakes)]));
   add(root, h('ul', { class: 'list' }, entries.map((e) => {
@@ -60,7 +60,7 @@ function nuevo(root) {
     area, hint,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn', href: '#/diario' }, 'Cancelar'),
-      h('button', { class: 'btn btn-primary', onclick: async () => {
+      h('button', { class: 'btn btn-cta', onclick: async () => {
         try {
           const entry = await journal.createEntry(db, { original: area.value });
           saveDraft('');

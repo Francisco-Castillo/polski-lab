@@ -1,13 +1,26 @@
+// Inicio: un dashboard que invita a empezar. Una tarjeta principal con la práctica recomendada y UN botón
+// coral; debajo, lo que importa (objetivo semanal, repasos, errores, progreso) y accesos rápidos.
 import { ctx } from '../app.js';
-import { h, icon } from '../ui/dom.js';
-import { MISTAKE_LABELS, emptyState, weekCard } from '../ui/components.js';
+import { h, icon, progressRing } from '../ui/dom.js';
+import { MISTAKE_LABELS, weekCard, brand } from '../ui/components.js';
+import { toast, confirmDialog } from '../ui/dialog.js';
+import { go } from '../router.js';
 import { weekProgress } from '../services/goals.js';
 import { computeStats } from '../services/stats.js';
 import { getSettings } from '../services/settings.js';
-import { getUnfinishedSession, abandonSession, modeLabel } from '../services/session.js';
-import { confirmDialog } from '../ui/dialog.js';
+import { getUnfinishedSession, abandonSession, startSession, modeLabel } from '../services/session.js';
 import { backupReminder } from '../services/backups.js';
 import { inboxCount } from '../services/inbox.js';
+import { greeting, masterySummary, recommendNext, topMistakeCategories } from '../services/dashboard.js';
+
+const QUICK = [
+  { label: 'Diario', icon: 'book', href: '#/diario' },
+  { label: 'Sonidos', icon: 'sound', href: '#/sonidos' },
+  { label: 'Supervivencia', icon: 'compass', href: '#/supervivencia' },
+  { label: 'Mapa', icon: 'map', href: '#/mapa' },
+  { label: 'Objetivos', icon: 'target', href: '#/objetivos' },
+  { label: 'Importar', icon: 'inbox', href: '#/importar' },
+];
 
 export default async function inicio(root) {
   const { db } = ctx;
@@ -18,62 +31,107 @@ export default async function inicio(root) {
   ]);
   const stats = computeStats({ items, reviews, mistakes, lastBackupAt: settings.lastBackupAt });
 
-  root.append(h('div', { class: 'page-head' }, h('h1', {}, 'Polski Lab'),
+  root.append(h('div', { class: 'page-head home' }, h('h1', {}, brand()),
     h('a', { class: 'btn btn-icon', href: '#/buscar', 'aria-label': 'Buscar' }, icon('search')),
     h('a', { class: 'btn btn-icon', href: '#/ajustes', 'aria-label': 'Ajustes' }, icon('settings'))));
 
   const inboxCard = () => h('div', { class: 'card' }, h('strong', {}, `Tienes ${pendingInbox} ${pendingInbox === 1 ? 'elemento' : 'elementos'} por revisar. `),
     h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#/bandeja' }, 'Abrir bandeja')));
 
+  // Primer uso: la biblioteca está vacía
   if (!items.length) {
-    root.append(h('div', { class: 'card' }, h('h2', {}, 'Empieza tu biblioteca'),
-      h('p', {}, 'Aún no tienes contenido. Importa lo que aprendiste con ChatGPT o PolyChat, o añade tus primeras palabras a mano.'),
-      h('div', { class: 'btn-row' },
-        h('a', { class: 'btn btn-primary', href: '#/importar' }, 'Importar aprendizaje'),
-        h('a', { class: 'btn', href: '#/biblioteca/nuevo' }, 'Añadir manualmente'))));
+    root.append(
+      h('div', { class: 'greet' }, h('div', { class: 'greet-title' }, greeting(new Date(), settings.name))),
+      h('section', { class: 'hero' },
+        h('div', { class: 'eyebrow' }, 'Bienvenido'),
+        h('h2', {}, 'Empieza tu biblioteca'),
+        h('p', {}, 'Aún no tienes contenido. Importa lo que aprendiste con ChatGPT o PolyChat, o añade tus primeras palabras a mano.'),
+        h('div', { class: 'hero-actions' },
+          h('a', { class: 'btn btn-cta btn-big', href: '#/importar' }, 'Importar aprendizaje'),
+          h('a', { class: 'btn btn-ghost-light', href: '#/biblioteca/nuevo' }, 'Añadir manualmente'))));
     if (pendingInbox) root.append(inboxCard());
     return;
   }
 
-  root.append(h('p', { class: 'muted' }, stats.streak > 0
-    ? `Racha: ${stats.streak} ${stats.streak === 1 ? 'día' : 'días'} seguidos.`
-    : 'Hoy es un buen día para repasar un poco.'));
+  // Saludo, nivel declarado y constancia (informativa, sin presión)
+  root.append(h('div', { class: 'greet' },
+    h('div', { class: 'greet-title' }, greeting(new Date(), settings.name)),
+    h('div', { class: 'greet-meta' },
+      h('span', { class: 'badge' }, `Nivel ${settings.declaredLevel ?? 'A1'}`),
+      h('span', { class: 'muted small' }, stats.streak > 0
+        ? `${stats.streak} ${stats.streak === 1 ? 'día' : 'días'} seguidos`
+        : 'Hoy es un buen día para repasar un poco'))));
 
-  if (unfinished) {
-    const left = unfinished.queue.length - unfinished.index;
-    root.append(h('div', { class: 'card' },
+  // Tarjeta principal: la práctica recomendada y el botón coral
+  const rec = recommendNext({ unfinished, stats, items, settings });
+  const launch = async (mode, newCount = 0) => {
+    const s = await startSession(db, mode, { newCount });
+    if (s) go(`/sesion/${encodeURIComponent(s.id)}`);
+    else { toast('No hay nada para practicar en este modo por ahora.', { ms: 5000 }); go('/practicar'); }
+  };
+  const hero = h('section', { class: 'hero' });
+  if (rec.kind === 'resume') {
+    hero.append(
+      h('div', { class: 'eyebrow' }, rec.title),
       h('h2', {}, `Retomar: ${modeLabel(unfinished.mode)}`),
-      h('p', { class: 'muted' }, `Vas por ${unfinished.index} de ${unfinished.queue.length}. Te quedan ${left}.`),
-      h('div', { class: 'btn-row' },
-        h('a', { class: 'btn btn-primary btn-big', href: `#/sesion/${encodeURIComponent(unfinished.id)}` }, 'Continuar'),
-        h('button', { class: 'btn', onclick: async () => {
+      h('p', {}, `${rec.detail} Te quedan ${unfinished.queue.length - unfinished.index}.`),
+      h('div', { class: 'hero-actions' },
+        h('a', { class: 'btn btn-cta btn-big', href: `#/sesion/${encodeURIComponent(unfinished.id)}` }, 'Continuar'),
+        h('button', { class: 'btn btn-ghost-light', onclick: async () => {
           if (await confirmDialog({ title: '¿Descartar la sesión?', message: 'Las respuestas que ya diste quedan guardadas.', confirmText: 'Descartar' })) {
             await abandonSession(db, unfinished);
             location.reload();
           }
-        } }, 'Descartar'))));
+        } }, 'Descartar')));
+  } else if (rec.kind === 'empty') {
+    hero.append(h('div', { class: 'eyebrow' }, 'Hoy'), h('h2', {}, rec.title), h('p', {}, rec.detail),
+      h('div', { class: 'hero-actions' }, h('a', { class: 'btn btn-cta btn-big', href: '#/importar' }, 'Importar aprendizaje')));
   } else {
-    root.append(h('div', { class: 'card' },
-      h('a', { class: 'btn btn-primary btn-big btn-block', href: '#/practicar' }, '▶ Empezar sesión'),
-      h('p', { class: 'muted small' }, stats.dueNow ? `${stats.dueNow} para repasar hoy · 10–15 minutos` : 'Nada vencido: puedes practicar o sumar contenido nuevo.')));
+    hero.append(h('div', { class: 'eyebrow' }, 'Hoy toca'), h('h2', {}, rec.title), h('p', {}, rec.detail),
+      h('div', { class: 'hero-actions' },
+        h('button', { class: 'btn btn-cta btn-big', onclick: () => launch(rec.mode, rec.newCount) }, '▶ Empezar sesión'),
+        h('a', { class: 'btn btn-ghost-light', href: '#/practicar' }, 'Elegir otra práctica')));
   }
+  root.append(hero);
 
+  const grid = h('div', { class: 'dash-grid' });
   const week = weekCard(weekProgress({ sessions, journal, items }, settings.goals));
-  if (week) root.append(week);
+  if (week) grid.append(Object.assign(week, { className: `${week.className} wide` }));
 
-  const weak = Object.entries(stats.mistakesByCategory).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  if (weak.length) {
-    root.append(h('div', { class: 'card' }, h('h2', {}, 'Para reforzar'),
-      h('ul', { class: 'list' }, weak.map(([cat, n]) => h('li', { class: 'row' }, h('span', { class: 'grow' }, MISTAKE_LABELS[cat]), h('span', { class: 'badge' }, `${n} ${n === 1 ? 'error' : 'errores'}`)))),
-      h('a', { class: 'btn btn-block', href: '#/errores' }, 'Ver errores')));
+  // Repasos y errores
+  const topCats = topMistakeCategories(stats.mistakesByCategory).map((c) => MISTAKE_LABELS[c]).join(' · ');
+  const dueTile = stats.dueNow > 0
+    ? h('button', { class: 'stat', type: 'button', onclick: () => launch('review') },
+      icon('history', 22), h('span', { class: 'stat-num' }, String(stats.dueNow)), h('span', { class: 'stat-label' }, stats.dueNow === 1 ? 'elemento para repasar' : 'elementos para repasar'))
+    : h('a', { class: 'stat', href: '#/practicar' },
+      icon('history', 22), h('span', { class: 'stat-num' }, '0'), h('span', { class: 'stat-label' }, 'Nada vencido: practica o suma contenido'));
+  const errTile = h('a', { class: 'stat', href: '#/errores' },
+    icon('errors', 22), h('span', { class: 'stat-num' }, String(stats.unresolvedMistakes)),
+    h('span', { class: 'stat-label' }, stats.unresolvedMistakes ? `${stats.unresolvedMistakes === 1 ? 'error' : 'errores'} sin resolver${topCats ? ` · ${topCats}` : ''}` : 'Sin errores pendientes'));
+  grid.append(h('div', { class: 'stat-pair wide' }, dueTile, errTile));
+
+  // Progreso general: elementos dominados de los que estudias (conteos, no porcentajes)
+  const mastery = masterySummary(items, reviews);
+  if (mastery.total) {
+    grid.append(h('div', { class: 'card progress-card' },
+      h('div', { class: 'ring-wrap' }, progressRing(mastery.mastered, mastery.total),
+        h('div', { class: 'ring-center' }, h('div', { class: 'ring-num' }, String(mastery.mastered)), h('div', { class: 'ring-of' }, `de ${mastery.total}`))),
+      h('div', { class: 'grow' }, h('h2', {}, 'Tu progreso'),
+        h('p', {}, `${mastery.mastered} ${mastery.mastered === 1 ? 'elemento dominado' : 'elementos dominados'}`),
+        h('p', { class: 'muted small' }, `${mastery.inProgress} en aprendizaje · ${mastery.notStarted} sin empezar`),
+        h('a', { href: '#/mapa' }, 'Ver mapa de conocimientos'))));
   }
 
-  if (pendingInbox) root.append(inboxCard());
+  // Accesos rápidos
+  grid.append(h('div', { class: 'quick-grid wide' }, QUICK.map((q) =>
+    h('a', { class: 'quick', href: q.href }, icon(q.icon, 24), h('span', {}, q.label)))));
+
+  if (pendingInbox) grid.append(Object.assign(inboxCard(), { className: 'card wide' }));
   if (reminder.due) {
-    root.append(h('div', { class: 'card warn' }, h('strong', {}, 'Haz una copia de seguridad. '),
+    grid.append(h('div', { class: 'card warn wide' }, h('strong', {}, 'Haz una copia de seguridad. '),
       reminder.days === null ? 'Aún no has exportado un backup.' : `Hace ${reminder.days} días que no exportas un backup`,
       reminder.days === null ? '' : ` y hay ${reminder.unsaved} cambios sin respaldar.`,
       h('div', { class: 'btn-row' }, h('a', { class: 'btn', href: '#/exportar' }, 'Exportar ahora'))));
   }
-  root.append(emptyState('¿Tienes material nuevo de una clase?', h('a', { class: 'btn', href: '#/importar' }, 'Importar aprendizaje')));
+  root.append(grid);
 }

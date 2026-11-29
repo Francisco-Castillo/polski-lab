@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Polski Lab</title>
   <meta name="description" content="Laboratorio personal para practicar polaco. Funciona sin conexión.">
-  <meta name="theme-color" content="#3b5bdb">
+  <meta name="theme-color" content="#faf6ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1b1e" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,12 +14,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Polski Lab">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" href="css/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
 </head>
 <body>
-  <div id="splash" aria-hidden="true"><div class="logo">P</div><div>Polski Lab</div></div>
+  <div id="splash" aria-hidden="true"><svg class="logo-mark" viewBox="0 0 64 64" width="96" height="96"><path class="logo-bubble" d="M16 8h32a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10H30L17 59V48h-1A10 10 0 0 1 6 38V18A10 10 0 0 1 16 8z"/><path class="logo-l" d="M33 16.5v25.5M27 36l12-7"/></svg><div class="wordmark"><span class="w1">Polski</span> <span class="w2">Lab</span></div></div>
   <div id="app"><main id="view" tabindex="-1"></main></div>
   <nav id="nav" aria-label="Navegación principal" hidden></nav>
   <div id="toasts" aria-live="polite"></div>

@@ -82,7 +82,7 @@ export default async function formulario(root, { params: [id] }) {
     err,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn', href: editing ? `#/biblioteca/item/${encodeURIComponent(id)}` : '#/biblioteca' }, 'Cancelar'),
-      h('button', { class: 'btn btn-primary', type: 'submit' }, 'Guardar')));
+      h('button', { class: 'btn btn-cta', type: 'submit' }, 'Guardar')));
 
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();

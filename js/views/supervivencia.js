@@ -33,7 +33,7 @@ async function inicio(root) {
       h('span', { class: 'badge' }, `${g.situations.length} ${g.situations.length === 1 ? 'situación' : 'situaciones'}`))))),
     h('div', { class: 'card' }, h('h2', {}, total ? 'Más situaciones' : 'Aún no tienes situaciones'),
       h('p', { class: 'muted small' }, 'Incluimos un paquete de ejemplo de nivel A1. Es un borrador redactado sin revisión por una fuente fiable: contrástalo antes de fiarte (por ejemplo con tu profesor o con PolyChat). Va a la bandeja para que apruebes lo que quieras.'),
-      h('button', { class: 'btn btn-primary', onclick: cargarPaquete }, 'Enviar el paquete de ejemplo a la bandeja'),
+      h('button', { class: 'btn btn-cta', onclick: cargarPaquete }, 'Enviar el paquete de ejemplo a la bandeja'),
       h('p', { class: 'muted small' }, 'También puedes importar tus propios paquetes: situaciones con categoría igual a una de la lista (ver DATA_FORMAT.md).')));
 
   async function cargarPaquete() {
@@ -71,7 +71,7 @@ async function situacion(root, id) {
     isDraft(s) ? h('div', { class: 'banner' }, h('strong', {}, 'Borrador sin revisar. '),
       'Este contenido se redactó sin verificación por una fuente fiable y puede tener errores. Contrástalo antes de estudiarlo.',
       h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: marcarRevisado }, 'Ya lo revisé'))) : null,
-    h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-primary btn-big', disabled: !steps, onclick: practicar }, steps ? `Practicar (${steps} pasos)` : 'Sin ejercicios aún')),
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-cta btn-big', disabled: !steps, onclick: practicar }, steps ? `Practicar (${steps} pasos)` : 'Sin ejercicios aún')),
     d.context ? h('div', { class: 'card' }, h('h3', {}, 'Contexto'), d.context) : null,
     d.phrases?.length ? h('h3', {}, 'Expresiones frecuentes') : null,
     d.phrases?.length ? h('div', { class: 'card' }, d.phrases.map((p) => h('div', { class: 'example' },

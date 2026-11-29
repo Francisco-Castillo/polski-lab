@@ -2,6 +2,38 @@
 
 ## [Sin publicar]
 
+### Rediseño visual — Etapa 5: pulido y verificación
+- **Coral en la acción principal de las pantallas restantes** (formulario, importar, exportar, bandeja, errores, objetivos, informe, ajustes al haber actualización, supervivencia, mapa vacío). Los modales mantienen petróleo.
+- **Sin estilos en línea**: sustituidos por clases de utilidad (`.wrap`, `.center`, `.row-touch`, `.text-bad`, `.text-warn`); solo quedan anchos y alturas calculados de las barras de progreso.
+- **Táctil y teclado**: chips y segmentados de 44 px, etiquetas de 12 px como mínimo, margen de desplazamiento sobre la barra inferior, formularios con ancho máximo en escritorio.
+- **Tema**: el color de la barra del navegador sigue al tema forzado desde Ajustes (antes solo al del sistema). Los enlaces con clase ya no cambian de color por el estilo global al pasar el ratón.
+- **Auditoría automática de 27 pantallas** (un h1, nombres accesibles, campos etiquetados, iconos decorativos, sin estilos en línea, un solo botón coral) y pruebas estáticas de tokens (sin colores sueltos), tamaños táctiles y `theme-color`. Service Worker `v14`.
+
+### Rediseño visual — Etapa 4: experiencias de aprendizaje
+- **Vocabulario**: tarjeta con la palabra polaca destacada (serif grande), traducción diferenciada, etiquetas de nivel y categoría, indicador de dominio de 4 puntos y reproductor; en el detalle, en las tarjetas de contenido nuevo y, en miniatura (nivel + dominio), en cada fila de la biblioteca.
+- **Pronunciación**: bloque propio con la aproximación en español destacada, sílabas con la tónica subrayada, IPA y notas, y la advertencia de que es una ayuda. **Reproductor con indicador de reproducción** (ecualizador) mientras suena; control de velocidad siempre visible; sin animación si el sistema pide movimiento reducido.
+- **Ejercicios**: pregunta en tarjeta destacada; botón coral en la acción principal de cada paso (Comprobar, Bien, Continuar, Entendido, Siguiente); feedback con icono, texto y color (también en «Escuchar y elegir», que marca la opción correcta y la elegida).
+- **Progreso y mapa**: anillo de elementos dominados en Progreso, iconos por categoría en el mapa, fichas de sonidos en serif.
+- Una sola acción coral por pantalla (comprobado en la prueba de interfaz). El evento `start` del sintetizador se usa para el indicador (`onStart` en `speak()`). Sin cambios de lógica de práctica.
+
+### Rediseño visual — Etapa 3: dashboard y nombre
+- **Inicio rediseñado**: saludo según la hora (con tu nombre) y nivel declarado; tarjeta principal «Hoy toca» con la práctica recomendada y el botón coral «▶ Empezar sesión» que la inicia directamente; objetivo semanal, tarjetas de repasos y errores, progreso con anillo (elementos dominados) y accesos rápidos al diario, sonidos, supervivencia, mapa, objetivos e importar. Primer uso con bienvenida y botón coral «Importar aprendizaje». Sesión a medias: «Continuar» en la tarjeta principal.
+- **Campo «Tu nombre»** en Ajustes (opcional; solo en este dispositivo, fuera de backups, importaciones e informe).
+- Recomendación de práctica como función pura y probada (`services/dashboard.js`). Colores nuevos de la tarjeta principal en `tokens.css` (claro y oscuro, con contrastes comprobados incluido el coral sobre ella). Service Worker `v12`.
+
+### Rediseño visual — Etapa 2: marca y navegación
+- **Marca**: isotipo propio (globo con la «ł») y nombre «Polski Lab» con presencia en Inicio, en la pantalla de arranque y en la barra lateral. Iconos PNG regenerados (192, 512, maskable y Apple), ahora en petróleo y crema; el icono de la pantalla de inicio del iPhone solo cambia al volver a añadir la app.
+- **Iconos propios**: 20 iconos de línea (nuevos: avance, diario, supervivencia, objetivos, mapa, bandeja, favorito, historial, comprobar…).
+- **Navegación**: barra inferior con icono, etiqueta y píldora en la pestaña activa; desde 1024 px, barra lateral con la marca, las 5 secciones y accesos secundarios, y contenido centrado (ancho 640 / 720 / 920 px). Cabeceras fijas, modales centrados en pantallas anchas, avisos y botón flotante ajustados a la barra lateral.
+- Pruebas: iconos usados existen y son rutas válidas, isotipo coherente, PNG con la paleta, reglas de navegación (barra lateral solo desde 1024 px) y estado de la navegación en la interfaz. Service Worker `v11`.
+
+### Rediseño visual — Etapa 1: fundamentos
+- Nueva identidad «cuaderno de laboratorio»: paleta crema, verde petróleo, coral (solo acción principal), salvia y amarillo; modo oscuro equivalente. Tokens en `css/tokens.css` con los nombres antiguos como alias.
+- Tipografía: títulos en **Fraunces** autoalojada (latín + latín extendido, ≈ 70 KB, precacheada, licencia OFL en `docs/licenses/`) y texto en la fuente del sistema.
+- Componentes restilizados solo con CSS (tarjetas, botones con estados hover/active/focus/disabled, formularios, chips, segmentados, listas, progreso, ejercicios, reproductor, modales, avisos, navegación inferior con indicador). Clase nueva `.btn-cta` (coral) lista para usarse en las siguientes etapas.
+- `theme-color` y colores del manifest actualizados. Sin cambios de lógica ni de marcado en las vistas. Service Worker `v10`.
+- Pruebas nuevas (`tests/design.test.js`): modo oscuro coherente, variables definidas, contrastes WCAG AA, regla del coral, sin gradientes, fuente y licencia.
+
 ### Etapa 5 — Seguimiento
 - **Mapa de conocimientos** (Progreso → Mapa): 8 categorías (vocabulario, pronombres, verbos, conjugaciones, género, casos, construcción de frases, comprensión) con indicadores basados en respuestas, repasos y errores reales, siempre con su base y «sin datos suficientes» por debajo de 5 respuestas. Detalle por categoría: dominados, pendientes, errores frecuentes, evolución de 6 semanas y próximos ejercicios. Aclara que mide la práctica, no el nivel real.
 - **Objetivos semanales** (Progreso → Objetivos): sesiones, minutos activos (estimados), temas para reforzar, entradas de diario; todo opcional y sin castigos (cada semana empieza de cero). Avance en Inicio y en la pantalla de objetivos. Se guardan en los ajustes y viajan en el backup.

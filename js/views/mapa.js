@@ -1,6 +1,6 @@
 // Mapa de conocimientos: fortalezas y debilidades por categoría, con la base de cada cifra.
 import { ctx } from '../app.js';
-import { h, add } from '../ui/dom.js';
+import { h, add, icon } from '../ui/dom.js';
 import { pageHead, fmtDate, emptyState } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
@@ -8,6 +8,7 @@ import { buildKnowledge, summaryLine, MIN_ANSWERS } from '../services/knowledge.
 import { MASTERY_LABELS, MASTERY_LEVELS } from '../services/mastery.js';
 import { startSession } from '../services/session.js';
 
+const CAT_ICON = { vocabulario: 'library', pronombres: 'target', verbos: 'practice', conjugaciones: 'history', genero: 'check', casos: 'compass', construccion: 'book', comprension: 'sound' };
 const NOTE = 'Esto mide tu práctica en Polski Lab, no tu nivel real de polaco. Haber estudiado muchos elementos no es dominar el idioma.';
 
 async function load() {
@@ -23,11 +24,12 @@ export default async function mapa(root, { params: [key] }) {
 function resumen(root, k) {
   add(root, pageHead('Mapa de conocimientos', { back: '#/progreso' }), h('p', { class: 'muted small' }, NOTE));
   if (!k.totalAnswers && !k.categories.some((c) => c.items?.total)) {
-    return add(root, emptyState('Aún no hay datos. Practica unas sesiones y aquí verás tus fortalezas y debilidades.', h('a', { class: 'btn btn-primary', href: '#/practicar' }, 'Practicar')));
+    return add(root, emptyState('Aún no hay datos. Practica unas sesiones y aquí verás tus fortalezas y debilidades.', h('a', { class: 'btn btn-cta', href: '#/practicar' }, 'Practicar')));
   }
   add(root, h('ul', { class: 'list' }, k.categories.map((c) => {
     const bar = c.items?.total ? (c.items.byLevel.mastered / c.items.total) * 100 : c.enough ? (c.answers.correct / c.answers.total) * 100 : 0;
-    return h('li', {}, h('a', { class: 'row', href: `#/mapa/${c.key}`, style: 'flex-wrap:wrap' },
+    return h('li', {}, h('a', { class: 'row', href: `#/mapa/${c.key}` },
+      h('span', { class: 'cat-icon' }, icon(CAT_ICON[c.key], 22)),
       h('div', { class: 'grow' }, h('div', { class: 'title' }, c.label), h('div', { class: 'muted small' }, summaryLine(c)),
         h('div', { class: 'progress', 'aria-hidden': 'true' }, h('div', { style: `width:${bar}%` }))),
       c.mistakes.active ? h('span', { class: 'badge' }, `${c.mistakes.active} ${c.mistakes.active === 1 ? 'error' : 'errores'}`) : null));

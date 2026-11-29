@@ -45,7 +45,7 @@ export default async function practicar(root) {
     const count = (await buildQueue(db, mode)).length;
     root.append(h('div', { class: 'card' },
       h('h2', {}, MODES[mode]), h('p', { class: 'muted' }, DESCRIPTIONS[mode]),
-      h('button', { class: `btn btn-block ${mode === 'study' ? 'btn-primary' : ''}`, onclick: () => launch(mode) },
+      h('button', { class: `btn btn-block ${mode === 'study' ? 'btn-cta' : ''}`, onclick: () => launch(mode) },
         count ? `Empezar (${count} ejercicios)` : 'Empezar')));
   }
   root.append(h('div', { class: 'card' }, h('h2', {}, 'Supervivencia en Polonia'),

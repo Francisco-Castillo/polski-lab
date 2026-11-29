@@ -9,6 +9,7 @@ export const DEFAULTS = {
   speechRate: 1, // 0.5 | 0.75 | 1
   lastBackupAt: null,
   backupReminderDays: 7, // 0 = sin recordatorio
+  name: '', // nombre para el saludo (opcional); solo vive en este dispositivo y NO viaja en los backups
   declaredLevel: 'A1', // nivel que declara la persona; la app nunca lo estima
   goals: {}, // objetivos semanales (ver services/goals.js)
 };
@@ -41,6 +42,11 @@ export function exportableSettings(store) {
 }
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** Nombre para el saludo: sin espacios de más ni caracteres de control, máximo 40 caracteres. */
+export function cleanName(input) {
+  return String(input ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
 
 /** Aplica ajustes importados validando tipos y valores; ignora lo desconocido. */
 export function applyImportedSettings(obj, store) {

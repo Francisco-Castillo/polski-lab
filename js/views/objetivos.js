@@ -19,7 +19,7 @@ export default async function objetivos(root) {
   const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
 
   const form = h('form', { novalidate: true });
-  const chips = h('div', { class: 'chips', style: 'flex-wrap:wrap', role: 'group', 'aria-label': 'Temas para reforzar' });
+  const chips = h('div', { class: 'chips wrap', role: 'group', 'aria-label': 'Temas para reforzar' });
   const paintChips = () => chips.replaceChildren(...MAP_CATEGORIES.map((c) => h('button', {
     class: 'chip', type: 'button', 'aria-pressed': String(topics.has(c.key)),
     onclick: () => {
@@ -37,7 +37,7 @@ export default async function objetivos(root) {
     h('div', { class: 'field' }, h('span', {}, `Temas para reforzar (hasta ${MAX_TOPICS})`), chips),
     num('writingEntries', 'Entradas de diario por semana', range(1, 7), goals.writingEntries),
     h('div', { class: 'btn-row' },
-      h('button', { class: 'btn btn-primary', type: 'submit' }, 'Guardar objetivos'),
+      h('button', { class: 'btn btn-cta', type: 'submit' }, 'Guardar objetivos'),
       h('button', { class: 'btn', type: 'button', onclick: () => { saveSettings({ goals: {} }); toast('Objetivos quitados.'); location.reload(); } }, 'Quitar todos')));
 
   form.addEventListener('submit', (ev) => {

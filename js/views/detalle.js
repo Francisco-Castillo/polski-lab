@@ -1,6 +1,6 @@
 import { ctx } from '../app.js';
 import { h, add } from '../ui/dom.js';
-import { pageHead, TYPE_LABELS, STATUS_LABELS, SOURCE_LABELS, speakButton, audioPlayer, pronunciationCard, fmtDate } from '../ui/components.js';
+import { pageHead, TYPE_LABELS, STATUS_LABELS, SOURCE_LABELS, speakButton, pronunciationCard, vocabCard, fmtDate } from '../ui/components.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { updateItem, setStatus, deleteItem } from '../services/items.js';
@@ -43,7 +43,7 @@ export default async function detalle(root, { params: [id] }) {
 
   const notes = h('textarea', { 'aria-label': 'Notas personales', placeholder: 'Escribe tus notas…' }, item.notes ?? '');
   const tagInput = h('input', { type: 'text', placeholder: 'Nueva etiqueta', 'aria-label': 'Nueva etiqueta', autocapitalize: 'off' });
-  const tagBox = h('div', { class: 'chips', style: 'flex-wrap:wrap' });
+  const tagBox = h('div', { class: 'chips wrap' });
   const paintTags = () => tagBox.replaceChildren(...(item.tags ?? []).map((t) => h('button', {
     class: 'chip on', type: 'button', title: 'Quitar etiqueta', onclick: async () => {
       item = await updateItem(db, id, { tags: item.tags.filter((x) => x !== t) }); paintTags();
@@ -75,10 +75,7 @@ export default async function detalle(root, { params: [id] }) {
   }
   add(root,
     pageHead(TYPE_LABELS[item.type] ?? 'Elemento', { back: '#/biblioteca', right: favBtn }),
-    h('div', { class: 'card' },
-      h('div', { class: 'prompt', style: 'margin:8px 0' }, item.pl),
-      item.es ? h('div', { class: 'sub' }, item.es) : null,
-      ['word', 'phrase', 'verb', 'situation', 'note'].includes(item.type) ? audioPlayer(item.pl) : null),
+    vocabCard(item, { mastery, player: ['word', 'phrase', 'verb', 'situation', 'note'].includes(item.type) }),
     pronunciationCard(item, { legacy: legacyPron }),
     legacyPron && !hasPron ? h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: moveLegacyPronunciation }, 'Mover a «pronunciación aproximada»')) : null,
     h('h3', {}, 'Estado'), statusSeg);

@@ -1,7 +1,7 @@
 // Ejecución de una sesión de práctica (cualquier modo). El avance se guarda en cada respuesta.
 import { ctx } from '../app.js';
 import { h, add, clear, icon } from '../ui/dom.js';
-import { MISTAKE_LABELS, STATUS_LABELS, speakButton, audioPlayer, pronunciationCard } from '../ui/components.js';
+import { MISTAKE_LABELS, STATUS_LABELS, speakButton, audioPlayer, pronunciationCard, feedbackHead, vocabCard } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { checkAnswer, suggestMistakeCategory, detectionOf } from '../services/answers.js';
@@ -55,15 +55,13 @@ export default async function sesion(root, { params: [id] }) {
     const item = await db.get('items', e.itemId);
     if (!item) return save(() => submitAnswer(db, session, { result: 'good' }));
     add(root,
-      h('div', { class: 'prompt' }, item.pl),
-      h('div', { class: 'sub' }, item.es ?? ''),
-      audioPlayer(item.pl),
+      vocabCard(item),
       pronunciationCard(item),
       item.explanation ? h('div', { class: 'card flat' }, item.explanation) : null,
       (item.examples ?? []).slice(0, 3).map((x) => h('div', { class: 'example' },
         h('div', { class: 'grow' }, h('div', { class: 'pl' }, x.pl), h('div', { class: 'muted small' }, x.es ?? '')), speakButton(x.pl))),
       h('p', { class: 'muted small' }, `Al continuar pasará a «${STATUS_LABELS.learning}» y se repasará mañana.`),
-      h('button', { class: 'btn btn-primary btn-block btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'good' })) }, 'Entendido'));
+      h('button', { class: 'btn btn-cta btn-block btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'good' })) }, 'Entendido'));
   }
 
   function renderQuestion(step, item) {
@@ -84,10 +82,11 @@ export default async function sesion(root, { params: [id] }) {
     let input = null;
 
     add(root,
-      h('div', { class: 'prompt' }, e.prompt, e.speak ? speakButton(e.speak) : null),
-      e.hint ? h('div', { class: 'sub' }, e.hint) : null,
-      e.direction === 'pl-es' ? h('div', { class: 'sub' }, 'Escribe la traducción al español') : null,
-      e.direction === 'es-pl' ? h('div', { class: 'sub' }, 'Escríbelo en polaco') : null,
+      h('section', { class: 'q-card' },
+        e.direction === 'pl-es' ? h('div', { class: 'eyebrow' }, 'Escribe la traducción al español') : null,
+        e.direction === 'es-pl' ? h('div', { class: 'eyebrow' }, 'Escríbelo en polaco') : null,
+        h('div', { class: 'prompt' }, e.prompt, e.speak ? speakButton(e.speak) : null),
+        e.hint ? h('div', { class: 'sub' }, e.hint) : null),
       answerArea, feedback);
 
     if (usesTokens) {
@@ -118,7 +117,7 @@ export default async function sesion(root, { params: [id] }) {
     }
 
     const actions = h('div', { class: 'btn-row' },
-      h('button', { class: 'btn btn-primary btn-big', onclick: () => check() }, 'Comprobar'),
+      h('button', { class: 'btn btn-cta btn-big', onclick: () => check() }, 'Comprobar'),
       h('button', { class: 'btn btn-big', onclick: () => reveal() }, 'No lo sé'));
     answerArea.append(actions);
     input?.focus();
@@ -145,13 +144,13 @@ export default async function sesion(root, { params: [id] }) {
     function showCorrect(result, given) {
       const others = e.answers.filter((a) => a !== result.matched);
       feedback.append(h('div', { class: 'card ok' },
-        h('strong', {}, '¡Correcto!'),
+        feedbackHead('ok', '¡Correcto!'),
         result.diacriticsMissing ? h('div', { class: 'answer-line' }, `Se escribe: ${result.matched}`) : null,
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
         afterAudio(result.matched)),
-      h('p', { class: 'muted small', style: 'text-align:center' }, '¿Qué tan fácil fue?'),
+      h('p', { class: 'muted small center' }, '¿Qué tan fácil fue?'),
       h('div', { class: 'grade-row' }, [['hard', 'Difícil'], ['good', 'Bien'], ['easy', 'Fácil']].map(([r, label]) =>
-        h('button', { class: `btn btn-big ${r === 'good' ? 'btn-primary' : ''}`, onclick: () => save(() => submitAnswer(db, session, { result: r, userAnswer: given })) }, label))));
+        h('button', { class: `btn btn-big ${r === 'good' ? 'btn-cta' : ''}`, onclick: () => save(() => submitAnswer(db, session, { result: r, userAnswer: given })) }, label))));
     }
 
     function showWrong(result, given) {
@@ -165,7 +164,7 @@ export default async function sesion(root, { params: [id] }) {
       paintCats();
       const others = e.answers.filter((a) => a !== result.matched);
       feedback.append(h('div', { class: 'card bad' },
-        result.skipped ? h('strong', {}, 'Respuesta:') : h('strong', {}, result.ambiguous
+        feedbackHead('bad', result.skipped ? 'Respuesta:' : result.ambiguous
           ? 'Sin diacríticos podría ser otra palabra. Escríbela con sus diacríticos:'
           : result.confusable ? 'Esa es otra palabra (se parece, pero no es la pedida):' : 'No es correcto. Respuesta:'),
         h('div', { class: 'answer-line' }, result.matched),
@@ -175,7 +174,7 @@ export default async function sesion(root, { params: [id] }) {
       h('p', { class: 'muted small' }, '¿Qué tipo de error fue? (toca para cambiarlo)'),
       catBox,
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn btn-primary btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'again', userAnswer: given, category, detection: detectionOf(result, { suggested, chosen: category }) })) }, 'Continuar'),
+        h('button', { class: 'btn btn-cta btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'again', userAnswer: given, category, detection: detectionOf(result, { suggested, chosen: category }) })) }, 'Continuar'),
         !result.skipped ? h('button', { class: 'btn', onclick: () => save(() => submitAnswer(db, session, { result: 'good', userAnswer: given })) }, 'Mi respuesta también era válida') : null));
     }
   }
@@ -197,7 +196,7 @@ export default async function sesion(root, { params: [id] }) {
             if (!next) return toast('No hay contenido nuevo pendiente en tu biblioteca.');
             session = next; render();
           } }, `Añadir ${n} elementos nuevos`) : null,
-        h('button', { class: 'btn btn-primary', onclick: () => go('/inicio') }, 'Terminar')));
+        h('button', { class: 'btn btn-cta', onclick: () => go('/inicio') }, 'Terminar')));
   }
 
   await render();

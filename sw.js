@@ -1,7 +1,7 @@
 // Service Worker: caché del "app shell" para funcionar sin conexión.
 // IMPORTANTE: al cambiar cualquier archivo de la app, incrementar VERSION para que se actualice.
 // Solo gestiona archivos de la app; IndexedDB (los datos del usuario) nunca se toca.
-const VERSION = 'v9';
+const VERSION = 'v14';
 const NETWORK_TIMEOUT_MS = 4000;
 const CACHE = `polski-lab-${VERSION}`;
 
@@ -12,6 +12,8 @@ const PRECACHE = [
   'css/tokens.css',
   'css/base.css',
   'css/components.css',
+  'css/fonts/fraunces-latin-ext-wght-normal.woff2',
+  'css/fonts/fraunces-latin-wght-normal.woff2',
   'js/app.js',
   'js/data/db.js',
   'js/data/migrations.js',
@@ -24,6 +26,7 @@ const PRECACHE = [
   'js/services/backups.js',
   'js/services/changes.js',
   'js/services/csv.js',
+  'js/services/dashboard.js',
   'js/services/exercises.js',
   'js/services/exporter.js',
   'js/services/goals.js',

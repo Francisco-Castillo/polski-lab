@@ -19,6 +19,10 @@ export const MASTERY_RULES = [
 
 export const MASTERED_INTERVAL_DAYS = 21;
 
+/** Puntos rellenos (de 4) del indicador visual de dominio. Solo representa el nivel calculado; no añade información. */
+export const MASTERY_DOTS = 4;
+export const masteryFill = (level) => ({ new: 0, forgotten: 1, learning: 2, consolidating: 3, mastered: 4 })[level] ?? 0;
+
 /** Aciertos seguidos al final del historial (hard, good y easy cuentan como acierto). */
 export function trailingSuccesses(history = []) {
   let n = 0;

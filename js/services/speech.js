@@ -37,9 +37,9 @@ export const normalizeRate = (v) => (RATES.includes(Number(v)) ? Number(v) : DEF
 /**
  * Reproduce un texto en polaco con la voz del dispositivo. Lanza Error con un mensaje en español si
  * no se puede (sin soporte o sin voz polaca): nunca finge que reproduce. Cancela lo que sonaba antes.
- * `onEnd` se llama al terminar (o si la reproducción se interrumpe).
+ * `onStart` se llama al empezar a sonar y `onEnd` al terminar (o si la reproducción se interrumpe).
  */
-export async function speak(text, { synth = defaultSynth(), Utterance = globalThis.SpeechSynthesisUtterance, preferredURI = null, rate = DEFAULT_RATE, onEnd } = {}) {
+export async function speak(text, { synth = defaultSynth(), Utterance = globalThis.SpeechSynthesisUtterance, preferredURI = null, rate = DEFAULT_RATE, onStart, onEnd } = {}) {
   const status = await speechStatus({ synth, preferredURI });
   if (!status.available) throw new Error(status.message);
   synth.cancel();
@@ -47,6 +47,7 @@ export async function speak(text, { synth = defaultSynth(), Utterance = globalTh
   u.lang = 'pl-PL';
   u.voice = status.voice;
   u.rate = normalizeRate(rate);
+  if (onStart) u.onstart = onStart;
   if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
   synth.speak(u);
 }

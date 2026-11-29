@@ -25,7 +25,7 @@ export default async function informe(root) {
     h('div', { class: 'card' }, h('h2', {}, 'Resumen para ChatGPT'),
       h('p', { class: 'muted small' }, 'Cópialo y pégalo al empezar una conversación nueva. Al pegarlo, esa información sale de tu dispositivo por decisión tuya: revísalo antes.'),
       h('textarea', { readOnly: true, rows: 14, 'aria-label': 'Resumen para ChatGPT' }, context),
-      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-primary', onclick: async () => toast(await copyText(context) ? 'Resumen copiado.' : 'No se pudo copiar automáticamente: selecciona el texto.', { ms: 5000 }) }, 'Copiar resumen'))),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-cta', onclick: async () => toast(await copyText(context) ? 'Resumen copiado.' : 'No se pudo copiar automáticamente: selecciona el texto.', { ms: 5000 }) }, 'Copiar resumen'))),
     h('div', { class: 'card' }, h('h2', {}, 'Informe completo'),
       h('p', { class: 'muted small' }, 'Markdown para leer o compartir; JSON estructurado (formato «polski-lab-report», solo lectura: no se importa en la app).'),
       h('div', { class: 'btn-row' },
