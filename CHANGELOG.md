@@ -2,6 +2,31 @@
 
 ## [Sin publicar]
 
+### Conjugación de verbos — fase 4: seguimiento
+- **Tiempo y persona en los errores**: los ejercicios de conjugación llevan `tense` y `person` y, al fallar, el error los guarda (campos opcionales de `mistakes`; sin cambio de `schemaVersion`; los errores anteriores siguen válidos y viajan en los backups tal cual).
+- **«Tus puntos débiles»** (en Conjugación): respuestas correctas por persona y por tiempo, calculadas desde las sesiones (sin guardar nada nuevo). Solo se valora con 5 o más respuestas; «Para reforzar» marca la peor valorada con algún fallo. Lista de errores por repasar con su persona y tiempo.
+- **«Practicar mis errores de conjugación»**: un ejercicio por cada verbo, tiempo y persona fallados sin resolver, del más repetido al menos; resuelve errores como la práctica de errores. La práctica de errores general también regenera el tiempo y la persona exactos.
+- Nuevo `js/services/conjugation.js` (lógica pura, con pruebas). Service Worker `v19`.
+
+### Conjugación de verbos — fase 3: práctica
+- **Modo «Práctica de conjugación»** (Practicar): completa la forma de una persona, tiempo y género de tus verbos con tabla («Ja (mujer) ___ (pracować)») y de la forma al pronombre («¿Qué pronombre va con «pracujemy»?»; se aceptan todas las personas que comparten esa forma). Reparte entre los verbos que menos dominas y mezcla la traducción del infinitivo (es→pl / pl→es).
+- **«Practicar este verbo»** en la ficha, con selector de persona.
+- **Formas que solo se distinguen por un diacrítico** (piszę / pisze): no se acepta la de otra persona escrita sin acento; si no hay otra persona igual, escribir sin diacríticos sigue valiendo.
+- En el pasado, el género o número fija el pronombre aceptado (`ona pracował` no es válido para «On»).
+- Las respuestas cuentan en el repaso del verbo, en los errores (categoría conjugación) y en el mapa de conocimientos, sin mecanismos nuevos. Las sesiones usan `mode: "conjugation"` (documentado en DATA_FORMAT.md; sin cambio de `schemaVersion`). Service Worker `v17`.
+
+### Conjugación de verbos — fase 2: sección y ficha
+- **Sección «Conjugación de verbos»** (`#/conjugacion`, desde Practicar y, en escritorio, la barra lateral): lista de los verbos de la biblioteca con búsqueda (sin distinguir diacríticos), aspecto y dominio.
+- **Ficha del verbo** (`#/conjugacion/<id>`): tarjeta del verbo, aspecto y par aspectual (enlace si el par está en la biblioteca), explicación, pronunciación, tabla de **Presente**, **Pasado** (una línea por género/número) y **Comparar** (presente y pasado lado a lado), notas de cada tiempo y ejemplos. Solo muestra lo que hay en los datos.
+- `conjugationTable` y `tensesOf` en `js/services/verbs.js` (lógica pura, con pruebas). Sin cambios de formato de datos ni de IndexedDB. Service Worker `v16`.
+
+### Verbos: formato de datos (fase 1 de «Conjugación de verbos»)
+- **Pasado con género y número**: en `data.conjugation.past` cada persona puede ser un objeto (`m`/`f`/`n` en singular, `virile`/`nonvirile` en plural). El texto sigue siendo válido. Nuevos campos opcionales `data.aspectPair` y `data.tenseNotes`; `aspect` acotado a `imperfective`/`perfective` (otros valores: advertencia). Sin cambio de `schemaVersion` (ver DATA_FORMAT.md §7).
+- **Validación**: errores por claves de género incorrectas, objetos vacíos y variantes fuera del pasado; advertencias por variantes que faltan, tiempos o aspectos desconocidos, perfectivo con presente e infinitivo distinto de `pl`.
+- **`js/services/verbs.js`** (nuevo): `formsOf`, `flatForm`, `flattenConjugation`, `formRows`. Los ejercicios de completar y de transformar y la ficha del verbo lo usan, así que no cambian con los verbos antiguos. La ficha muestra una fila por género y la nota del tiempo.
+- Ejemplo `docs/examples/ejemplo-verbo-pracowac.json` y pruebas en `tests/verbos.test.js`. Service Worker `v15`.
+- Sin pantallas nuevas todavía.
+
 ### Rediseño visual — Etapa 5: pulido y verificación
 - **Coral en la acción principal de las pantallas restantes** (formulario, importar, exportar, bandeja, errores, objetivos, informe, ajustes al haber actualización, supervivencia, mapa vacío). Los modales mantienen petróleo.
 - **Sin estilos en línea**: sustituidos por clases de utilidad (`.wrap`, `.center`, `.row-touch`, `.text-bad`, `.text-warn`); solo quedan anchos y alturas calculados de las barras de progreso.

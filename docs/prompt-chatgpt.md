@@ -31,6 +31,7 @@ Cada elemento de "items" tiene:
 - "data": solo según el tipo:
   - word: { "gender": "masculino|femenino|neutro", "plural": "...", "partOfSpeech": "..." }
   - verb: { "infinitive": "...", "conjugation": { "present": { "ja": "", "ty": "", "on_ona_ono": "", "my": "", "wy": "", "oni_one": "" } } }
+    Opcionales del verbo: "aspect" ("imperfective" o "perfective"; un perfectivo no tiene presente: sus formas van en "future"), "aspectPair" (null o { "pl": "...", "note": "..." }; no inventes pares), "tenseNotes" ({ "past": "texto" }) y, en "conjugation", "past" con el género: "ja" y "ty" { "m": "", "f": "" }, "on_ona_ono" { "m": "", "f": "", "n": "" }, "my", "wy" y "oni_one" { "virile": "", "nonvirile": "" } (virile = grupo con algún hombre). Ejemplo: docs/examples/ejemplo-verbo-pracowac.json.
   - exercise (obligatorio): { "kind": "translate|build|order|fill", "prompt": "enunciado en español", "answers": ["todas las respuestas válidas en polaco"], "words": ["solo para order: palabras"] , "targetItemIds": ["ids de los elementos que practica"] }
 
 Reglas:

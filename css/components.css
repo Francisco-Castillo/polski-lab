@@ -142,7 +142,8 @@ a.row:active { background: var(--primary-soft); }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 table.conj { width: 100%; border-collapse: collapse; }
-table.conj td, table.conj th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+table.conj td, table.conj th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.form-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
 .example { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
 .example .grow { flex: 1; }
 .stress { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }

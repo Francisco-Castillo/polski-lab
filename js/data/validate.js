@@ -113,21 +113,75 @@ function validateData(item, path, r) {
 
   if (item.type === 'situation') checkSituation(d, dp, r);
 
-  if (item.type === 'verb') {
-    text(d, 'infinitive', dp, r);
-    text(d, 'aspect', dp, r);
-    const conj = d.conjugation;
-    if (conj === undefined || conj === null) return;
-    if (!isObj(conj)) return r.error(`${dp}.conjugation`, 'Debe ser un objeto de tiempos verbales.');
-    for (const [tense, forms] of Object.entries(conj)) {
-      const tp = `${dp}.conjugation.${tense}`;
-      if (!isObj(forms)) { r.error(tp, 'Debe ser un objeto persona → forma.'); continue; }
-      for (const [person, form] of Object.entries(forms)) {
-        if (!S.VERB_PERSONS.includes(person)) r.warn(`${tp}.${person}`, `Persona desconocida (se conservará). Esperadas: ${S.VERB_PERSONS.join(', ')}.`);
-        if (!isNonEmptyStr(form)) r.error(`${tp}.${person}`, 'Debe ser un texto no vacío.');
-      }
-    }
+  if (item.type === 'verb') checkVerb(item, d, dp, r);
+}
+
+/** Verbos: infinitivo, aspecto, par aspectual, notas por tiempo y tablas de conjugación. */
+function checkVerb(item, d, dp, r) {
+  text(d, 'infinitive', dp, r);
+  if (isNonEmptyStr(d.infinitive) && isNonEmptyStr(item.pl) && d.infinitive.trim() !== item.pl.trim()) {
+    r.warn(`${dp}.infinitive`, `Es distinto del infinitivo del elemento ("${item.pl}").`);
   }
+  text(d, 'aspect', dp, r);
+  if (isNonEmptyStr(d.aspect) && !S.VERB_ASPECTS.includes(d.aspect)) {
+    r.warn(`${dp}.aspect`, `Aspecto desconocido (se conservará). Esperados: ${S.VERB_ASPECTS.join(', ')}.`);
+  }
+  checkAspectPair(d.aspectPair, `${dp}.aspectPair`, r);
+
+  const notes = d.tenseNotes;
+  if (notes !== undefined && notes !== null) {
+    if (!isObj(notes)) r.error(`${dp}.tenseNotes`, 'Debe ser un objeto { tiempo: texto }.');
+    else for (const k of Object.keys(notes)) text(notes, k, `${dp}.tenseNotes`, r);
+  }
+
+  const conj = d.conjugation;
+  if (conj === undefined || conj === null) return;
+  if (!isObj(conj)) return r.error(`${dp}.conjugation`, 'Debe ser un objeto de tiempos verbales.');
+  if (d.aspect === 'perfective' && conj.present) {
+    r.warn(`${dp}.conjugation.present`, 'Un verbo perfectivo no tiene presente: sus formas con sentido de futuro van en "future".');
+  }
+  for (const [tense, forms] of Object.entries(conj)) {
+    const tp = `${dp}.conjugation.${tense}`;
+    if (!S.VERB_TENSES.includes(tense)) r.warn(tp, `Tiempo desconocido (se conservará). Esperados: ${S.VERB_TENSES.join(', ')}.`);
+    if (!isObj(forms)) { r.error(tp, 'Debe ser un objeto persona → forma.'); continue; }
+    for (const [person, form] of Object.entries(forms)) {
+      const pp = `${tp}.${person}`;
+      if (!S.VERB_PERSONS.includes(person)) r.warn(pp, `Persona desconocida (se conservará). Esperadas: ${S.VERB_PERSONS.join(', ')}.`);
+      if (isObj(form)) checkVariantForms(tense, person, form, pp, r);
+      else if (!isNonEmptyStr(form) || form.length > S.LIMITS.maxText) r.error(pp, 'Debe ser un texto no vacío.');
+    }
+    if (tense === 'past') checkPastCompleteness(forms, tp, r);
+  }
+}
+
+/** Una persona con variantes de género/número (solo en el pasado). */
+function checkVariantForms(tense, person, form, pp, r) {
+  if (tense !== 'past') return r.error(pp, 'Solo el pasado admite variantes por género (objeto); en otros tiempos debe ser un texto.');
+  const allowed = S.PAST_FORM_KEYS[person];
+  const keys = Object.keys(form);
+  if (!keys.length) return r.error(pp, 'No puede ser un objeto vacío.');
+  for (const [k, v] of Object.entries(form)) {
+    if (allowed && !allowed.includes(k)) r.error(`${pp}.${k}`, `Clave no válida para "${person}". Admitidas: ${allowed.join(', ')}.`);
+    if (!isNonEmptyStr(v) || v.length > S.LIMITS.maxText) r.error(`${pp}.${k}`, 'Debe ser un texto no vacío.');
+  }
+}
+
+/** Avisa si al pasado le faltan variantes (no es error: puede estar incompleto). */
+function checkPastCompleteness(forms, tp, r) {
+  for (const [person, allowed] of Object.entries(S.PAST_FORM_KEYS)) {
+    const form = forms[person];
+    if (!isObj(form)) continue;
+    const missing = allowed.filter((k) => !form[k] && !(k === 'n' && person !== 'on_ona_ono'));
+    if (missing.length) r.warn(`${tp}.${person}`, `Faltan variantes: ${missing.join(', ')}.`);
+  }
+}
+
+function checkAspectPair(pair, path, r) {
+  if (pair === undefined || pair === null) return;
+  if (!isObj(pair)) return r.error(path, 'Debe ser null o un objeto { pl, itemId, note }.');
+  text(pair, 'pl', path, r, { required: true });
+  text(pair, 'itemId', path, r);
+  text(pair, 'note', path, r);
 }
 
 /** Situaciones del modo supervivencia: contexto, expresiones, diálogos y referencias (todo opcional). */
@@ -261,6 +315,9 @@ function checkMistake(m, path, r) {
   text(m, 'explanation', path, r);
   text(m, 'exerciseKind', path, r);
   text(m, 'journalId', path, r);
+  text(m, 'tense', path, r);
+  text(m, 'person', path, r);
+  if (isNonEmptyStr(m.person) && !S.VERB_PERSONS.includes(m.person)) r.warn(`${path}.person`, `Persona desconocida (se conservará). Esperadas: ${S.VERB_PERSONS.join(', ')}.`);
   oneOf(m, 'detection', S.DETECTIONS, path, r);
   date(m, 'overcomeAt', path, r);
 }

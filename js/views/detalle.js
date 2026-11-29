@@ -6,6 +6,7 @@ import { go } from '../router.js';
 import { updateItem, setStatus, deleteItem } from '../services/items.js';
 import { listChanges, restoreChange } from '../services/changes.js';
 import { VERB_PERSONS } from '../data/schema.js';
+import { formRows, FORM_KEY_LABELS } from '../services/verbs.js';
 import { hasPronunciationData } from '../services/pronunciation.js';
 import { masteryOf, MASTERY_RULES, MASTERY_LABELS } from '../services/mastery.js';
 import { RECALL_TYPES } from '../services/srs.js';
@@ -91,9 +92,12 @@ export default async function detalle(root, { params: [id] }) {
   }
   if (conj) {
     for (const [tense, forms] of Object.entries(conj)) {
+      const note = item.data.tenseNotes?.[tense];
       root.append(h('h3', {}, TENSE_LABELS[tense] ?? tense), h('div', { class: 'card' }, h('table', { class: 'conj' },
-        [...VERB_PERSONS, ...Object.keys(forms).filter((p) => !VERB_PERSONS.includes(p))].filter((p) => forms[p]).map((p) =>
-          h('tr', {}, h('td', { class: 'muted' }, PERSON_LABELS[p] ?? p), h('td', { class: 'pl' }, forms[p]), h('td', {}, speakButton(forms[p])))))));
+        formRows(forms, VERB_PERSONS).map(({ person, key, text }) =>
+          h('tr', {}, h('td', { class: 'muted' }, PERSON_LABELS[person] ?? person, key ? ` (${FORM_KEY_LABELS[key] ?? key})` : ''),
+            h('td', { class: 'pl' }, text), h('td', {}, speakButton(text))))),
+        note ? h('p', { class: 'small muted' }, note) : null));
     }
   }
   if (item.examples?.length) {

@@ -6,6 +6,8 @@ import { transformExercise } from './exercises.js';
 import { frequentItems, newMistake, resolveOps, overcomeOps } from './mistakes.js';
 import { normalizeLoose } from './text.js';
 import { situationSteps } from './survival.js';
+import { masteryOf, masteryFill } from './mastery.js';
+import { weakTargets } from './conjugation.js';
 
 export const MODES = {
   study: 'Sesión de estudio',
@@ -13,6 +15,7 @@ export const MODES = {
   errors: 'Práctica de errores',
   sentences: 'Constructor de frases',
   transform: 'Transformar frases',
+  conjugation: 'Práctica de conjugación',
 };
 
 export const STEP_LABELS = {
@@ -22,6 +25,7 @@ export const STEP_LABELS = {
   sentences: 'Construcción de frases',
   new: 'Contenido nuevo',
   transform: 'Transformación',
+  conjugation: 'Conjugación',
   situation: 'Situación',
 };
 
@@ -60,7 +64,9 @@ function errorSteps({ mistakes, byId }, { limit, used, rng }) {
     const m = f.lastMistake;
     let exercise = null;
     if (m.exerciseId && byId.has(m.exerciseId)) exercise = ex.fromExerciseItem(byId.get(m.exerciseId), rng);
-    else if (m.category === 'conjugacion' && item.type === 'verb') exercise = ex.fillVerbExercise(item, rng);
+    else if (m.category === 'conjugacion' && item.type === 'verb') {
+      exercise = (m.tense && m.person && ex.conjugationFillExercise(item, rng, { tense: m.tense, person: m.person })) || ex.fillVerbExercise(item, rng);
+    }
     else if (m.category === 'orden' && item.type === 'phrase') exercise = ex.orderExercise(item, rng);
     exercise ??= ex.exerciseForItem(item, rng);
     if (!exercise) continue;
@@ -95,6 +101,38 @@ function transformSteps({ items }, { limit, rng }) {
   return ex.shuffle([...generated, ...documented], rng).slice(0, limit).map((e) => step('transform', e));
 }
 
+/** Conjugación de lo que se ha fallado: cada error sin resolver con tiempo y persona, del más frecuente al menos. */
+function weakSteps({ mistakes, byId }, { limit, rng }) {
+  const out = [];
+  for (const t of weakTargets(mistakes, byId)) {
+    const e = ex.conjugationFillExercise(t.item, rng, { tense: t.tense, person: t.person });
+    if (e) out.push(step('errors', e));
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/**
+ * Conjugación: de un verbo concreto (con persona opcional) o, sin `itemId`, de los verbos con tabla
+ * que menos domina la persona (en un solo reparto por verbo para no centrarse en uno).
+ */
+function conjugationSteps({ items, reviews, mistakes, byId }, { limit, rng }, { itemId, person, weak } = {}) {
+  if (weak) return weakSteps({ mistakes, byId }, { limit, rng });
+  const reviewOf = new Map(reviews.map((r) => [r.itemId, r]));
+  if (itemId) {
+    const item = items.find((i) => i.id === itemId && i.type === 'verb');
+    return item ? ex.conjugationExercises(item, rng, { count: limit, person }).map((e) => step('conjugation', e)) : [];
+  }
+  const verbs = ex.shuffle(items.filter((i) => i.type === 'verb'), rng)
+    .map((v) => ({ v, fill: masteryFill(masteryOf(reviewOf.get(v.id)).level) }))
+    .sort((a, b) => a.fill - b.fill).slice(0, 5)
+    .map(({ v }) => ex.conjugationExercises(v, rng, { count: 3 }))
+    .filter((pack) => pack.length);
+  const out = [];
+  for (let round = 0; round < 3; round++) for (const pack of verbs) if (pack[round]) out.push(pack[round]);
+  return out.slice(0, limit).map((e) => step('conjugation', e));
+}
+
 /** Contenido nuevo: elementos pendientes, los más antiguos primero. */
 export function newSteps({ items }, { limit, used }) {
   return items
@@ -105,7 +143,7 @@ export function newSteps({ items }, { limit, used }) {
 }
 
 /** Construye la cola de pasos según el modo. No guarda nada. */
-export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0 } = {}) {
+export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak } = {}) {
   const data = await loadAll(db);
   const used = new Set();
   const o = (limit) => ({ limit, used, now, rng });
@@ -114,6 +152,7 @@ export async function buildQueue(db, mode = 'study', { now = new Date(), rng = M
     case 'errors': return errorSteps(data, o(10));
     case 'sentences': return sentenceSteps(data, o(8));
     case 'transform': return transformSteps(data, o(LIMITS.transform));
+    case 'conjugation': return conjugationSteps(data, o(itemId ? 8 : 10), { itemId, person, weak });
     case 'study': return [
       ...reviewSteps(data, o(LIMITS.review)),
       ...errorSteps(data, o(LIMITS.errors)),
@@ -231,6 +270,7 @@ export async function submitAnswer(db, session, { result, userAnswer = '', categ
     if (result === 'again') {
       const m = newMistake({
         itemId: itemIds[0], exerciseId: e.exerciseItemId, userAnswer, detection, exerciseKind: e.kind,
+        tense: e.tense, person: e.person,
         category: category ?? e.defaultCategory ?? 'vocabulario', expected: e.answers[0],
       }, now);
       ops.push({ store: 'mistakes', op: 'put', value: m });

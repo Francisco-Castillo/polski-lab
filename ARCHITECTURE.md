@@ -14,7 +14,7 @@ Cada capa solo depende de la inferior. La lógica de negocio no toca el DOM y el
 |---|---|
 | `index.html`, `css/` | Shell, estilos (tokens claro/oscuro, componentes, mobile first) |
 | `js/main.js`, `js/router.js`, `js/app.js` | Arranque, navegación por hash con carga bajo demanda, contexto (`ctx.db`) |
-| `js/views/` | Una vista por pantalla: inicio, practicar, sesión, biblioteca, detalle, formulario, errores, progreso, importar, exportar, ajustes, bandeja, buscar, historial, sonidos, diario, supervivencia, mapa, objetivos, informe |
+| `js/views/` | Una vista por pantalla: inicio, conjugación, practicar, sesión, biblioteca, detalle, formulario, errores, progreso, importar, exportar, ajustes, bandeja, buscar, historial, sonidos, diario, supervivencia, mapa, objetivos, informe |
 | `js/ui/` | Helpers de DOM (`h()`, nunca `innerHTML`), diálogos, descarga, tema, componentes comunes |
 | `js/data/schema.js` | Constantes y límites del formato |
 | `js/data/validate.js`, `migrations.js` | Validación estructural y migraciones de versión del formato |
@@ -22,7 +22,9 @@ Cada capa solo depende de la inferior. La lógica de negocio no toca el DOM y el
 | `js/services/items.js` | CRUD, filtros, ids |
 | `js/services/srs.js` | Repetición espaciada (SM-2 simplificado) |
 | `js/services/answers.js`, `text.js` | Validación de respuestas (ortografía vs. gramática), diacríticos |
-| `js/services/exercises.js` | Generación de ejercicios (recuerdo, ordenar, completar verbo, construir) |
+| `js/services/conjugation.js` | Seguimiento de conjugación: aciertos por persona y tiempo (desde las sesiones) y errores por repasar |
+| `js/services/verbs.js` | Formas verbales: texto o variantes por género (pasado); aplana para ejercicios y arma la tabla de conjugación |
+| `js/services/exercises.js` | Generación de ejercicios (recuerdo, ordenar, completar verbo, construir, conjugación por persona) |
 | `js/services/mistakes.js`, `stats.js` | Errores (superados, temas débiles, evolución, recomendaciones) y estadísticas |
 | `js/services/mastery.js` | Dominio por elemento: nivel calculado con reglas explícitas desde `reviews` |
 | `js/services/session.js` | Cola de pasos, sesiones interrumpibles, registro atómico de respuestas |

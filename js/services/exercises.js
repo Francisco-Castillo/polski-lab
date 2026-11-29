@@ -1,5 +1,7 @@
 // Generación de ejercicios a partir de la biblioteca. Funciones puras (rng inyectable para pruebas).
 // Un ejercicio es un objeto serializable: se guarda dentro de la sesión para poder retomarla.
+import { flattenConjugation, formRows, tensesOf } from './verbs.js';
+import { normalizeStrict, stripDiacritics } from './text.js';
 
 const PRONOUNS = {
   ja: 'Ja', ty: 'Ty', on_ona_ono: 'On/Ona/Ono', my: 'My', wy: 'Wy', oni_one: 'Oni/One',
@@ -55,7 +57,7 @@ export function orderExercise(item, rng = Math.random) {
 
 /** Completar con la forma verbal de un pronombre. */
 export function fillVerbExercise(item, rng = Math.random) {
-  const conj = item.data?.conjugation;
+  const conj = flattenConjugation(item.data?.conjugation);
   const tenses = conj ? Object.keys(conj) : [];
   if (!tenses.length) return null;
   const tense = tenses.includes('present') ? 'present' : tenses[0];
@@ -113,7 +115,7 @@ function formAnswers(person, formText) {
 
 /** "Cambia a «ty»: Ja mam" → masz. Necesita un tiempo con al menos dos personas distintas. */
 export function pronounChangeExercise(item, rng = Math.random) {
-  const conj = item.data?.conjugation;
+  const conj = flattenConjugation(item.data?.conjugation);
   if (!conj) return null;
   const tenses = Object.keys(conj).filter((t) => Object.keys(conj[t]).filter((p) => PRONOUNS[p] && conj[t][p]).length >= 2);
   if (!tenses.length) return null;
@@ -133,7 +135,7 @@ export function pronounChangeExercise(item, rng = Math.random) {
 
 /** "Cambia a pasado: Ja mam" → miałem/miałam. Necesita dos tiempos con la misma persona. */
 export function tenseChangeExercise(item, rng = Math.random) {
-  const conj = item.data?.conjugation;
+  const conj = flattenConjugation(item.data?.conjugation);
   const tenses = conj ? Object.keys(conj) : [];
   if (tenses.length < 2) return null;
   const options = [];
@@ -149,6 +151,95 @@ export function tenseChangeExercise(item, rng = Math.random) {
     hint: `${item.es ?? ''} (${item.data.infinitive ?? item.pl}) · ${PRONOUNS[p]}`.trim(),
     answers: formAnswers(p, conj[b][p]),
   };
+}
+
+// --- Práctica de conjugación ---------------------------------------------------
+// Ejercicios por persona, tiempo y género a partir de la tabla documentada del verbo (nunca se
+// generan formas). Las formas que solo se distinguen por un diacrítico (piszę ≠ pisze) se pasan como
+// `confusables`: escribir la de otra persona sin acento no se acepta (cambia la persona).
+
+/** Pronombre(s) de una forma concreta: en el pasado, el género/número elige el pronombre. */
+function pronounsFor(person, key) {
+  const byKey = { on_ona_ono: { m: ['on'], f: ['ona'], n: ['ono'] }, oni_one: { virile: ['oni'], nonvirile: ['one'] } };
+  return byKey[person]?.[key] ?? PRONOUN_WORDS[person] ?? [];
+}
+
+const SUBJECT_NOTES = {
+  ja: { m: 'hombre', f: 'mujer' }, ty: { m: 'hombre', f: 'mujer' },
+  my: { virile: 'grupo con algún hombre', nonvirile: 'solo mujeres' }, wy: { virile: 'grupo con algún hombre', nonvirile: 'solo mujeres' },
+};
+
+/** Sujeto tal como se muestra en el enunciado: «Ja (mujer)», «Ona», «My (solo mujeres)». */
+function subjectLabel(person, key) {
+  if (key && pronounsFor(person, key).length) {
+    const [pron] = pronounsFor(person, key);
+    const note = SUBJECT_NOTES[person]?.[key];
+    const base = pron[0].toUpperCase() + pron.slice(1);
+    return note ? `${base} (${note})` : base;
+  }
+  const base = PRONOUNS[person];
+  const note = SUBJECT_NOTES[person]?.[key];
+  return note ? `${base} (${note})` : base;
+}
+
+/** Todas las formas de la tabla: [{ tense, person, key, text }] (solo las seis personas conocidas). */
+function allForms(conjugation) {
+  return tensesOf(conjugation).flatMap((tense) => formRows(conjugation[tense], []).filter((f) => PRONOUNS[f.person]).map((f) => ({ tense, ...f })));
+}
+
+const looseKey = (t) => stripDiacritics(normalizeStrict(t));
+
+/** «Ja ___ (pracować)»: completar la forma de una persona, tiempo y género documentados. */
+export function conjugationFillExercise(item, rng = Math.random, { person, tense } = {}) {
+  const all = allForms(item.data?.conjugation);
+  const forms = all.filter((f) => (!tense || f.tense === tense) && (!person || f.person === person));
+  if (!forms.length) return null;
+  const f = pick(forms, rng);
+  const forms1 = splitAlternatives(f.text);
+  const confusables = all
+    .filter((x) => x.tense === f.tense && !(x.person === f.person && x.key === f.key)
+      && looseKey(x.text) === looseKey(f.text) && normalizeStrict(x.text) !== normalizeStrict(f.text))
+    .map((x) => x.text);
+  return {
+    kind: 'fill', conjugation: 'fill', tense: f.tense, person: f.person, itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
+    prompt: `${subjectLabel(f.person, f.key)} ___ (${item.data.infinitive ?? item.pl})`,
+    hint: `${item.es ?? ''} · ${tenseName(f.tense)}`.trim(),
+    answers: [...forms1, ...pronounsFor(f.person, f.key).flatMap((p) => forms1.map((x) => `${p} ${x}`))],
+    confusables,
+  };
+}
+
+/** «¿Qué pronombre va con «pracujemy»?»: de la forma a la persona (se aceptan todas las que la comparten). */
+export function personOfFormExercise(item, rng = Math.random, { tense } = {}) {
+  const all = allForms(item.data?.conjugation);
+  const forms = all.filter((f) => !tense || f.tense === tense);
+  if (!forms.length) return null;
+  const f = pick(forms, rng);
+  const same = all.filter((x) => x.tense === f.tense && normalizeStrict(x.text) === normalizeStrict(f.text));
+  const answers = [...new Set(same.flatMap((x) => pronounsFor(x.person, x.key)))];
+  if (!answers.length) return null;
+  return {
+    kind: 'fill', conjugation: 'person', tense: f.tense, person: f.person, itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
+    prompt: `¿Qué pronombre va con «${f.text}»?`,
+    hint: `${item.es ?? ''} (${item.data.infinitive ?? item.pl}) · ${tenseName(f.tense)}`.trim(),
+    answers,
+  };
+}
+
+/** Tanda de práctica de un verbo: traducción del infinitivo (si no se fija una persona) y formas. */
+export function conjugationExercises(item, rng = Math.random, { count = 6, person } = {}) {
+  if (!allForms(item.data?.conjugation).length) return [];
+  const out = [];
+  const seen = new Set();
+  const add = (e) => {
+    if (!e || seen.has(e.prompt)) return false;
+    seen.add(e.prompt); out.push(e); return true;
+  };
+  if (!person && canRecall(item)) add(recallExercise(item, rng() < 0.5 ? 'es-pl' : 'pl-es'));
+  for (let tries = 0; out.length < count && tries < count * 8; tries++) {
+    add(!person && rng() < 0.25 ? personOfFormExercise(item, rng) : conjugationFillExercise(item, rng, { person }));
+  }
+  return out;
 }
 
 /** Singular ↔ plural de una palabra que documenta su plural (`data.plural`). */

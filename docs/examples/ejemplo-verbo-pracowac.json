@@ -1,0 +1,52 @@
+{
+  "format": "polski-lab",
+  "schemaVersion": 2,
+  "source": "manual",
+  "items": [
+    {
+      "id": "verb-pracowac",
+      "type": "verb",
+      "pl": "pracować",
+      "es": "trabajar",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": ["verbos", "-ować", "imperfectivo", "borrador-sin-revisar"],
+      "explanation": "Verbo regular del grupo -ować: en presente cambia -ow- por -uj- (pracuję, no «pracowam»).",
+      "pronunciation_available": true,
+      "pronunciation_language": "es",
+      "pronunciation_approx_es": "pra-TSÓ-vach",
+      "pronunciation_ipa": "/praˈt͡sɔvat͡ɕ/",
+      "syllable_breakdown": ["pra", "co", "wać"],
+      "stressed_syllable": 2,
+      "pronunciation_notes": "«c» suena como «ts»; «ć» es una «ch» suave; «w» se pronuncia como «v».",
+      "examples": [
+        { "pl": "Pracuję w Warszawie.", "es": "Trabajo en Varsovia." },
+        { "pl": "Wczoraj pracowałam w domu.", "es": "Ayer trabajé en casa. (habla una mujer)" }
+      ],
+      "data": {
+        "infinitive": "pracować",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "pracuję", "ty": "pracujesz", "on_ona_ono": "pracuje",
+            "my": "pracujemy", "wy": "pracujecie", "oni_one": "pracują"
+          },
+          "past": {
+            "ja": { "m": "pracowałem", "f": "pracowałam" },
+            "ty": { "m": "pracowałeś", "f": "pracowałaś" },
+            "on_ona_ono": { "m": "pracował", "f": "pracowała", "n": "pracowało" },
+            "my": { "virile": "pracowaliśmy", "nonvirile": "pracowałyśmy" },
+            "wy": { "virile": "pracowaliście", "nonvirile": "pracowałyście" },
+            "oni_one": { "virile": "pracowali", "nonvirile": "pracowały" }
+          }
+        },
+        "tenseNotes": {
+          "present": "Los verbos en -ować cambian -ow- por -uj- al conjugar.",
+          "past": "El pasado polaco no distingue pretérito de imperfecto: «pracowałem» = «trabajé» o «trabajaba». El género depende de quien habla.",
+          "future": "El futuro imperfectivo es compuesto: «będę pracować» o «będę pracował/pracowała»."
+        }
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ const DESCRIPTIONS = {
   errors: 'Ejercicios generados a partir de tus errores sin resolver.',
   sentences: 'Ordena palabras y construye frases en polaco.',
   transform: 'Cambia pronombre, tiempo o número usando lo que ya conoces.',
+  conjugation: 'Completa la forma de cada persona, en presente y pasado, con tus verbos.',
 };
 
 export default async function practicar(root) {
@@ -54,6 +55,9 @@ export default async function practicar(root) {
   root.append(h('div', { class: 'card' }, h('h2', {}, 'Diario en polaco'),
     h('p', { class: 'muted' }, 'Escribe 3 a 5 frases al día. Tu texto original se conserva siempre tal cual.'),
     h('a', { class: 'btn btn-block', href: '#/diario' }, 'Abrir diario')));
+  root.append(h('div', { class: 'card' }, h('h2', {}, 'Conjugación de verbos'),
+    h('p', { class: 'muted' }, 'Tabla de presente y pasado de cada verbo, con las variantes de género.'),
+    h('a', { class: 'btn btn-block', href: '#/conjugacion' }, 'Ver verbos')));
   root.append(h('div', { class: 'card' }, h('h2', {}, 'Sonidos polacos'),
     h('p', { class: 'muted' }, 'ą, ć, ę, ł, sz, cz, rz… con audio, ejemplos y práctica de escucha.'),
     h('a', { class: 'btn btn-block', href: '#/sonidos' }, 'Entrenar sonidos')));

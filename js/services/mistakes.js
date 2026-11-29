@@ -1,7 +1,7 @@
 // Registro y consulta de errores. Los errores no se borran: se marcan como resueltos.
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
-export function newMistake({ itemId, exerciseId, category, userAnswer, expected, explanation, detection, exerciseKind }, now = new Date()) {
+export function newMistake({ itemId, exerciseId, category, userAnswer, expected, explanation, detection, exerciseKind, tense, person }, now = new Date()) {
   const at = new Date(now).toISOString();
   const m = {
     id: `err-${new Date(now).getTime().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
@@ -16,6 +16,9 @@ export function newMistake({ itemId, exerciseId, category, userAnswer, expected,
   if (explanation) m.explanation = explanation;
   if (detection) m.detection = detection;
   if (exerciseKind) m.exerciseKind = exerciseKind;
+  // Conjugación: en qué tiempo y persona se falló (opcionales; permiten repasar justo eso).
+  if (tense) m.tense = tense;
+  if (person) m.person = person;
   return m;
 }
 
