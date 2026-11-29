@@ -61,6 +61,25 @@ function stringArray(obj, key, path, r, { max = Infinity, minLength = 0 } = {}) 
   });
 }
 
+// --- Pronunciación (campos opcionales, admiten null) -------------------------
+
+/** Campos de pronunciación del anexo; se aplican a elementos y a cada ejemplo. */
+function checkPronunciation(obj, path, r) {
+  const a = obj.pronunciation_available;
+  if (a !== undefined && a !== null && typeof a !== 'boolean') r.error(`${path}.pronunciation_available`, 'Debe ser verdadero, falso o null.');
+  for (const k of ['pronunciation_language', 'pronunciation_approx_es', 'pronunciation_ipa', 'pronunciation_notes']) text(obj, k, path, r);
+  stringArray(obj, 'syllable_breakdown', path, r, { max: 30 });
+  const st = obj.stressed_syllable;
+  if (st !== undefined && st !== null) {
+    if (!isInt(st) || st < 1) r.error(`${path}.stressed_syllable`, 'Debe ser un entero desde 1 (posición de la sílaba tónica) o null.');
+    else if (Array.isArray(obj.syllable_breakdown) && st > obj.syllable_breakdown.length) {
+      r.error(`${path}.stressed_syllable`, 'Es mayor que el número de sílabas de "syllable_breakdown".');
+    }
+  }
+  const src = obj.audio_source;
+  if (src !== undefined && src !== null && !isObj(src)) r.error(`${path}.audio_source`, 'Debe ser null o un objeto.');
+}
+
 // --- Elementos de la biblioteca --------------------------------------------
 
 function validateData(item, path, r) {
@@ -92,6 +111,8 @@ function validateData(item, path, r) {
     stringArray(d, 'minimalPairs', dp, r, { max: 20 });
   }
 
+  if (item.type === 'situation') checkSituation(d, dp, r);
+
   if (item.type === 'verb') {
     text(d, 'infinitive', dp, r);
     text(d, 'aspect', dp, r);
@@ -105,6 +126,47 @@ function validateData(item, path, r) {
         if (!S.VERB_PERSONS.includes(person)) r.warn(`${tp}.${person}`, `Persona desconocida (se conservará). Esperadas: ${S.VERB_PERSONS.join(', ')}.`);
         if (!isNonEmptyStr(form)) r.error(`${tp}.${person}`, 'Debe ser un texto no vacío.');
       }
+    }
+  }
+}
+
+/** Situaciones del modo supervivencia: contexto, expresiones, diálogos y referencias (todo opcional). */
+function checkSituation(d, dp, r) {
+  text(d, 'title_es', dp, r);
+  text(d, 'context', dp, r);
+  stringArray(d, 'relatedItemIds', dp, r, { max: 100 });
+  stringArray(d, 'exerciseItemIds', dp, r, { max: 100 });
+  if (d.phrases !== undefined && d.phrases !== null) {
+    if (!Array.isArray(d.phrases)) r.error(`${dp}.phrases`, 'Debe ser una lista de { pl, es }.');
+    else {
+      if (d.phrases.length > 50) r.error(`${dp}.phrases`, 'Máximo 50 expresiones.');
+      d.phrases.forEach((p, i) => {
+        const pp = `${dp}.phrases[${i}]`;
+        if (!isObj(p)) return r.error(pp, 'Cada expresión debe ser un objeto { pl, es }.');
+        text(p, 'pl', pp, r, { required: true });
+        text(p, 'es', pp, r);
+        checkPronunciation(p, pp, r);
+      });
+    }
+  }
+  if (d.dialogues !== undefined && d.dialogues !== null) {
+    if (!Array.isArray(d.dialogues)) r.error(`${dp}.dialogues`, 'Debe ser una lista de diálogos.');
+    else {
+      if (d.dialogues.length > 20) r.error(`${dp}.dialogues`, 'Máximo 20 diálogos.');
+      d.dialogues.forEach((dl, i) => {
+        const lp = `${dp}.dialogues[${i}]`;
+        if (!isObj(dl)) return r.error(lp, 'Cada diálogo debe ser un objeto { title, lines }.');
+        text(dl, 'title', lp, r);
+        if (!Array.isArray(dl.lines) || !dl.lines.length) return r.error(`${lp}.lines`, 'Debe ser una lista con al menos una línea.');
+        if (dl.lines.length > 50) r.error(`${lp}.lines`, 'Máximo 50 líneas por diálogo.');
+        dl.lines.forEach((ln, j) => {
+          const jp = `${lp}.lines[${j}]`;
+          if (!isObj(ln)) return r.error(jp, 'Cada línea debe ser un objeto { speaker, pl, es }.');
+          text(ln, 'speaker', jp, r);
+          text(ln, 'pl', jp, r, { required: true });
+          text(ln, 'es', jp, r);
+        });
+      });
     }
   }
 }
@@ -134,6 +196,9 @@ function checkItem(item, path, r) {
   oneOf(item, 'level', S.LEVELS, path, r);
   oneOf(item, 'source', S.SOURCES, path, r);
   oneOf(item, 'status', S.STATUSES, path, r);
+  if (item.favorite !== undefined && item.favorite !== null && typeof item.favorite !== 'boolean') {
+    r.error(`${path}.favorite`, 'Debe ser verdadero o falso.');
+  }
   stringArray(item, 'tags', path, r, { max: S.LIMITS.maxTags });
   date(item, 'createdAt', path, r);
   date(item, 'updatedAt', path, r);
@@ -148,10 +213,12 @@ function checkItem(item, path, r) {
         if (!isObj(ex)) return r.error(ep, 'Cada ejemplo debe ser un objeto { pl, es }.');
         text(ex, 'pl', ep, r, { required: true });
         text(ex, 'es', ep, r);
+        checkPronunciation(ex, ep, r);
       });
     }
   }
 
+  checkPronunciation(item, path, r);
   validateData(item, path, r);
 }
 
@@ -165,7 +232,7 @@ function checkReview(rv, path, r) {
       r.error(`${path}.${k}`, 'Debe ser un número mayor o igual que 0.');
     }
   }
-  for (const k of ['repetitions', 'lapses']) {
+  for (const k of ['repetitions', 'lapses', 'correctCount', 'incorrectCount']) {
     if (rv[k] !== undefined && !(isInt(rv[k]) && rv[k] >= 0)) r.error(`${path}.${k}`, 'Debe ser un entero mayor o igual que 0.');
   }
   date(rv, 'dueAt', path, r);
@@ -191,12 +258,59 @@ function checkMistake(m, path, r) {
   date(m, 'at', path, r);
   if (m.at === undefined) r.error(`${path}.at`, 'Campo obligatorio.');
   if (m.resolved !== undefined && typeof m.resolved !== 'boolean') r.error(`${path}.resolved`, 'Debe ser verdadero o falso.');
+  text(m, 'explanation', path, r);
+  text(m, 'exerciseKind', path, r);
+  text(m, 'journalId', path, r);
+  oneOf(m, 'detection', S.DETECTIONS, path, r);
+  date(m, 'overcomeAt', path, r);
 }
 
 function checkSession(s, path, r) {
   if (!isObj(s)) return r.error(path, 'Debe ser un objeto.');
   if (!(isStr(s.id) && ID_RE.test(s.id))) r.error(`${path}.id`, 'Identificador obligatorio y válido.');
   date(s, 'startedAt', path, r);
+}
+
+function checkJournal(e, path, r) {
+  if (!isObj(e)) return r.error(path, 'Debe ser un objeto.');
+  if (!(isStr(e.id) && ID_RE.test(e.id))) r.error(`${path}.id`, 'Identificador obligatorio y válido.');
+  date(e, 'date', path, r);
+  if (e.date === undefined) r.error(`${path}.date`, 'Campo obligatorio.');
+  text(e, 'original', path, r, { required: true });
+  text(e, 'corrected', path, r);
+  oneOf(e, 'source', S.SOURCES, path, r);
+  date(e, 'createdAt', path, r);
+  date(e, 'updatedAt', path, r);
+  if (e.explanations !== undefined && e.explanations !== null) {
+    if (!Array.isArray(e.explanations)) r.error(`${path}.explanations`, 'Debe ser una lista de { text, mistakeId }.');
+    else {
+      if (e.explanations.length > 100) r.error(`${path}.explanations`, 'Máximo 100 explicaciones.');
+      e.explanations.forEach((x, i) => {
+        const xp = `${path}.explanations[${i}]`;
+        if (!isObj(x)) return r.error(xp, 'Cada explicación debe ser un objeto { text, mistakeId }.');
+        text(x, 'text', xp, r, { required: true });
+        text(x, 'mistakeId', xp, r);
+      });
+    }
+  }
+}
+
+/** Valida una entrada del diario. Devuelve { errors, warnings }. */
+export function validateJournalEntry(entry, path = 'entry') {
+  const r = newReport();
+  checkJournal(entry, path, r);
+  return { errors: r.errors, warnings: r.warnings };
+}
+
+function checkChange(c, path, r) {
+  if (!isObj(c)) return r.error(path, 'Debe ser un objeto.');
+  if (!(isStr(c.id) && ID_RE.test(c.id))) r.error(`${path}.id`, 'Identificador obligatorio y válido.');
+  if (!isNonEmptyStr(c.itemId)) r.error(`${path}.itemId`, 'Campo obligatorio.');
+  date(c, 'at', path, r);
+  if (c.at === undefined) r.error(`${path}.at`, 'Campo obligatorio.');
+  oneOf(c, 'reason', S.CHANGE_REASONS, path, r, { required: true });
+  if (!isObj(c.previous)) r.error(`${path}.previous`, 'Debe ser el elemento anterior (objeto).');
+  else checkItem(c.previous, `${path}.previous`, r);
 }
 
 function checkCollection(env, key, checker, r) {
@@ -214,7 +328,7 @@ function checkCollection(env, key, checker, r) {
  */
 export function validateEnvelope(env) {
   const r = newReport();
-  const counts = { items: 0, reviews: 0, mistakes: 0, sessions: 0 };
+  const counts = { items: 0, reviews: 0, mistakes: 0, sessions: 0, journal: 0, changes: 0 };
 
   if (!isObj(env)) {
     r.error('$', 'El contenido debe ser un objeto JSON.');
@@ -257,7 +371,9 @@ export function validateEnvelope(env) {
   checkCollection(env, 'reviews', checkReview, r);
   checkCollection(env, 'mistakes', checkMistake, r);
   checkCollection(env, 'sessions', checkSession, r);
-  for (const k of ['reviews', 'mistakes', 'sessions']) counts[k] = Array.isArray(env[k]) ? env[k].length : 0;
+  checkCollection(env, 'journal', checkJournal, r);
+  checkCollection(env, 'changes', checkChange, r);
+  for (const k of ['reviews', 'mistakes', 'sessions', 'journal', 'changes']) counts[k] = Array.isArray(env[k]) ? env[k].length : 0;
 
   return { ok: r.errors.length === 0, errors: r.errors, warnings: r.warnings, counts };
 }

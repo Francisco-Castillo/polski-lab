@@ -19,6 +19,18 @@ export function newReview(itemId, now = new Date()) {
   };
 }
 
+/**
+ * Aciertos y fallos acumulados. Los repasos creados antes de existir los contadores se completan
+ * desde `history` (que solo guarda los últimos 50 resultados: en repasos muy largos es una aproximación).
+ */
+export function reviewCounts(review) {
+  const hist = review.history ?? [];
+  return {
+    correct: review.correctCount ?? hist.filter((x) => x.result !== 'again').length,
+    incorrect: review.incorrectCount ?? hist.filter((x) => x.result === 'again').length,
+  };
+}
+
 /** Devuelve el repaso actualizado según la autoevaluación: again | hard | good | easy. */
 export function gradeReview(review, result, now = new Date()) {
   const t = new Date(now).getTime();
@@ -49,8 +61,11 @@ export function gradeReview(review, result, now = new Date()) {
 
   interval = Math.min(interval, MAX_INTERVAL_DAYS);
   const at = new Date(t).toISOString();
+  const counts = reviewCounts(review);
   return {
     ...review,
+    correctCount: counts.correct + (result === 'again' ? 0 : 1),
+    incorrectCount: counts.incorrect + (result === 'again' ? 1 : 0),
     ease: Math.round(ease * 100) / 100,
     intervalDays: interval,
     repetitions: reps,
@@ -63,13 +78,14 @@ export function gradeReview(review, result, now = new Date()) {
 
 export const isDue = (review, now = new Date()) => new Date(review.dueAt).getTime() <= new Date(now).getTime();
 
-/** Prioridad: olvidado/fallado > vencido hace tiempo > aún no dominado. */
-export function priority(review, item, now = new Date()) {
+/** Prioridad: olvidado/fallado > con errores sin resolver > vencido hace tiempo > aún no dominado. */
+export function priority(review, item, now = new Date(), activeMistakes = 0) {
   const overdueDays = Math.max(0, (new Date(now).getTime() - new Date(review.dueAt).getTime()) / DAY);
   const last = review.history?.[review.history.length - 1]?.result;
   return Math.min(overdueDays, 30)
     + (review.lapses ?? 0) * 2
     + (last === 'again' ? 6 : last === 'hard' ? 2 : 0)
+    + Math.min(activeMistakes, 5) // errores frecuentes sin resolver
     + (item.status === 'learning' ? 2 : 0)
     + ((review.repetitions ?? 0) < 2 ? 1 : 0);
 }
@@ -78,14 +94,16 @@ export function priority(review, item, now = new Date()) {
  * Elementos para repasar ahora, ordenados por prioridad (no por antigüedad), con tope.
  * Solo entran elementos en aprendizaje o aprendidos; sin repaso previo se consideran vencidos.
  */
-export function buildDueQueue({ items, reviews, now = new Date(), limit = 15, exclude = new Set() }) {
+export function buildDueQueue({ items, reviews, now = new Date(), limit = 15, exclude = new Set(), mistakes = [] }) {
+  const active = new Map();
+  for (const m of mistakes) if (m.itemId && !m.resolved) active.set(m.itemId, (active.get(m.itemId) ?? 0) + 1);
   const byItem = new Map(reviews.map((r) => [r.itemId, r]));
   return items
     .filter((i) => RECALL_TYPES.includes(i.type) && (i.status === 'learning' || i.status === 'learned')
       && i.pl && i.es && !exclude.has(i.id))
     .map((item) => ({ item, review: byItem.get(item.id) ?? newReview(item.id, now) }))
     .filter(({ review }) => isDue(review, now))
-    .map((e) => ({ ...e, score: priority(e.review, e.item, now) }))
+    .map((e) => ({ ...e, score: priority(e.review, e.item, now, active.get(e.item.id) ?? 0) }))
     .sort((a, b) => b.score - a.score || a.review.dueAt.localeCompare(b.review.dueAt))
     .slice(0, limit);
 }

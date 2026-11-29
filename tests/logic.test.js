@@ -202,7 +202,7 @@ test('settings: valores por defecto, guardar, exportables y validación al impor
   const st = memStore();
   assertEqual(getSettings(st).theme, 'auto');
   saveSettings({ theme: 'dark', voiceURI: 'x' }, st);
-  assertEqual(exportableSettings(st), { theme: 'dark', newItemsPerSession: 3 });
+  assertEqual(exportableSettings(st), { theme: 'dark', newItemsPerSession: 3, speechRate: 1, declaredLevel: 'A1', goals: {} });
   applyImportedSettings({ theme: 'hack', newItemsPerSession: 99, otro: 1 }, st);
   assertEqual([getSettings(st).theme, getSettings(st).newItemsPerSession], ['dark', 3]);
   applyImportedSettings({ theme: 'light', newItemsPerSession: 5 }, st);

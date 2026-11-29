@@ -1,3 +1,4 @@
+import { normalizeGoals } from './goals.js';
 // Preferencias simples en LocalStorage. Tolera que LocalStorage no esté disponible.
 const KEY = 'polski-lab:settings';
 
@@ -5,11 +6,15 @@ export const DEFAULTS = {
   theme: 'auto', // auto | light | dark
   newItemsPerSession: 3,
   voiceURI: null,
+  speechRate: 1, // 0.5 | 0.75 | 1
   lastBackupAt: null,
+  backupReminderDays: 7, // 0 = sin recordatorio
+  declaredLevel: 'A1', // nivel que declara la persona; la app nunca lo estima
+  goals: {}, // objetivos semanales (ver services/goals.js)
 };
 
 // Solo estas preferencias viajan en los backups ("configuración necesaria para restaurar").
-export const EXPORTABLE_KEYS = ['theme', 'newItemsPerSession'];
+export const EXPORTABLE_KEYS = ['theme', 'newItemsPerSession', 'speechRate', 'declaredLevel', 'goals'];
 
 function defaultStore() {
   try { return globalThis.localStorage ?? null; } catch { return null; }
@@ -35,6 +40,8 @@ export function exportableSettings(store) {
   return Object.fromEntries(EXPORTABLE_KEYS.map((k) => [k, s[k]]));
 }
 
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
 /** Aplica ajustes importados validando tipos y valores; ignora lo desconocido. */
 export function applyImportedSettings(obj, store) {
   const patch = {};
@@ -42,5 +49,8 @@ export function applyImportedSettings(obj, store) {
   if (Number.isInteger(obj?.newItemsPerSession) && obj.newItemsPerSession >= 0 && obj.newItemsPerSession <= 10) {
     patch.newItemsPerSession = obj.newItemsPerSession;
   }
+  if ([0.5, 0.75, 1].includes(obj?.speechRate)) patch.speechRate = obj.speechRate;
+  if (LEVELS.includes(obj?.declaredLevel)) patch.declaredLevel = obj.declaredLevel;
+  if (obj?.goals && typeof obj.goals === 'object' && !Array.isArray(obj.goals)) patch.goals = normalizeGoals(obj.goals);
   return saveSettings(patch, store);
 }

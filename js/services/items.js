@@ -1,6 +1,9 @@
 // Gestión de contenidos de la biblioteca. Sin DOM; usa la API de persistencia (db).
 import { validateItem } from '../data/validate.js';
 import { normalizeLoose, slugify } from './text.js';
+import { recordChangeOps, sameVersioned } from './changes.js';
+
+export { CONTENT_FIELDS, sameContent } from './changes.js';
 
 export class ValidationError extends Error {
   constructor(errors) {
@@ -56,22 +59,33 @@ export async function updateItem(db, id, changes, now = nowIso()) {
   const item = { ...current, ...changes, id, createdAt: current.createdAt, updatedAt: now };
   const { errors } = validateItem(item);
   if (errors.length) throw new ValidationError(errors);
-  await db.put('items', item);
+  // Si cambia el contenido, la versión anterior se guarda en la misma transacción.
+  const ops = sameVersioned(current, item) ? [] : await recordChangeOps(db, current, 'edit', now);
+  await db.batch([...ops, { store: 'items', op: 'put', value: item }]);
   return item;
 }
 
 export const setStatus = (db, id, status, now) => updateItem(db, id, { status }, now);
 
-/** Borra el elemento y su estado de repaso. Los errores registrados se conservan como historial. */
-export async function deleteItem(db, id) {
+/**
+ * Borra el elemento y su estado de repaso. Los errores registrados se conservan como historial
+ * y el elemento queda guardado en el historial de cambios (se puede restaurar).
+ */
+export async function deleteItem(db, id, now = nowIso()) {
+  const current = await db.get('items', id);
+  const keep = current ? await recordChangeOps(db, current, 'delete', now) : [];
   await db.batch([
+    ...keep,
     { store: 'items', op: 'delete', key: id },
     { store: 'reviews', op: 'delete', key: id },
   ]);
 }
 
-/** Filtros: type, category, status, tag y search (sin distinguir diacríticos ni mayúsculas). */
-export async function listItems(db, { type, category, status, tag, search } = {}) {
+/**
+ * Filtros: type, category, status, tag, source, level, favorite, since (ISO; por fecha de creación)
+ * y search (sin distinguir diacríticos ni mayúsculas).
+ */
+export async function listItems(db, { type, category, status, tag, source, level, favorite, since, search } = {}) {
   const q = search ? normalizeLoose(search) : '';
   const items = await db.getAll('items');
   return items
@@ -79,8 +93,17 @@ export async function listItems(db, { type, category, status, tag, search } = {}
       && (!category || i.category === category)
       && (!status || i.status === status)
       && (!tag || (i.tags ?? []).includes(tag))
+      && (!source || i.source === source)
+      && (!level || i.level === level)
+      && (!favorite || i.favorite === true)
+      && (!since || (i.createdAt ?? '') >= since)
       && (!q || [i.pl, i.es, ...(i.tags ?? [])].some((t) => t && normalizeLoose(t).includes(q))))
     .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+}
+
+export async function listTags(db) {
+  const items = await db.getAll('items');
+  return [...new Set(items.flatMap((i) => i.tags ?? []))].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
 export async function listCategories(db) {

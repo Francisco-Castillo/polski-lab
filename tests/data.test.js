@@ -20,7 +20,7 @@ const pathsOf = (report) => report.errors.map((e) => e.path);
 test('el ejemplo completo documentado es válido y sin errores', async () => {
   const report = validateEnvelope(await loadExample());
   assertEqual(report.errors, [], 'errores:');
-  assertEqual(report.counts, { items: 6, reviews: 1, mistakes: 1, sessions: 1 });
+  assertEqual(report.counts, { items: 6, reviews: 1, mistakes: 1, sessions: 1, journal: 1, changes: 1 });
 });
 
 test('el ejemplo cubre palabra, frase, verbo, gramática, ejercicio y error', async () => {

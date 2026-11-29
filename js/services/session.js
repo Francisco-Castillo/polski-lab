@@ -2,13 +2,17 @@
 // Cada respuesta se guarda en una sola transacción (repaso + estado + error + sesión).
 import { buildDueQueue, gradeReview, newReview, nextStatus, RECALL_TYPES } from './srs.js';
 import * as ex from './exercises.js';
-import { frequentItems, newMistake, resolveOps } from './mistakes.js';
+import { transformExercise } from './exercises.js';
+import { frequentItems, newMistake, resolveOps, overcomeOps } from './mistakes.js';
+import { normalizeLoose } from './text.js';
+import { situationSteps } from './survival.js';
 
 export const MODES = {
   study: 'Sesión de estudio',
   review: 'Repaso',
   errors: 'Práctica de errores',
   sentences: 'Constructor de frases',
+  transform: 'Transformar frases',
 };
 
 export const STEP_LABELS = {
@@ -17,9 +21,11 @@ export const STEP_LABELS = {
   errors: 'Errores frecuentes',
   sentences: 'Construcción de frases',
   new: 'Contenido nuevo',
+  transform: 'Transformación',
+  situation: 'Situación',
 };
 
-const LIMITS = { review: 6, retrieval: 3, errors: 3, sentences: 3 };
+const LIMITS = { review: 6, retrieval: 3, errors: 3, sentences: 3, transform: 8 };
 const nowIso = (now) => new Date(now ?? Date.now()).toISOString();
 
 async function loadAll(db) {
@@ -29,8 +35,8 @@ async function loadAll(db) {
 
 const step = (name, exercise) => ({ step: name, exercise });
 
-function reviewSteps({ items, reviews }, { limit, used, now, rng }) {
-  return buildDueQueue({ items, reviews, now, limit, exclude: used }).map(({ item }) => {
+function reviewSteps({ items, reviews, mistakes }, { limit, used, now, rng }) {
+  return buildDueQueue({ items, reviews, mistakes, now, limit, exclude: used }).map(({ item }) => {
     used.add(item.id);
     return step('review', ex.recallExercise(item, rng() < 0.5 ? 'es-pl' : 'pl-es'));
   });
@@ -74,6 +80,21 @@ function sentenceSteps({ items }, { limit, used, rng }) {
   return ex.shuffle(candidates, rng).slice(0, limit).map((e) => step('sentences', e));
 }
 
+/**
+ * Transformaciones sobre contenido ya conocido (en aprendizaje o aprendido): cambio de pronombre,
+ * de tiempo y de número a partir de los datos documentados de la biblioteca, más los ejercicios
+ * documentados con categoría «transformaciones» (género, preguntas, etc.).
+ */
+function transformSteps({ items }, { limit, rng }) {
+  const known = items.filter((i) => i.status !== 'pending');
+  const generated = known.map((i) => transformExercise(i, rng)).filter(Boolean);
+  const documented = items
+    .filter((i) => i.type === 'exercise' && normalizeLoose(i.category ?? '') === 'transformaciones')
+    .map((i) => ({ ...ex.fromExerciseItem(i, rng), transform: 'documented' }))
+    .filter((e) => e.answers);
+  return ex.shuffle([...generated, ...documented], rng).slice(0, limit).map((e) => step('transform', e));
+}
+
 /** Contenido nuevo: elementos pendientes, los más antiguos primero. */
 export function newSteps({ items }, { limit, used }) {
   return items
@@ -92,6 +113,7 @@ export async function buildQueue(db, mode = 'study', { now = new Date(), rng = M
     case 'review': return reviewSteps(data, o(15));
     case 'errors': return errorSteps(data, o(10));
     case 'sentences': return sentenceSteps(data, o(8));
+    case 'transform': return transformSteps(data, o(LIMITS.transform));
     case 'study': return [
       ...reviewSteps(data, o(LIMITS.review)),
       ...errorSteps(data, o(LIMITS.errors)),
@@ -101,6 +123,40 @@ export async function buildQueue(db, mode = 'study', { now = new Date(), rng = M
     ];
     default: throw new Error(`Modo de práctica desconocido: ${mode}`);
   }
+}
+
+/** Nombre de un modo de sesión (incluye el de situaciones, que no está en la lista de modos elegibles). */
+export const modeLabel = (mode) => (mode === 'situation' ? 'Práctica de una situación' : mode === 'listen' ? 'Escuchar y elegir' : MODES[mode] ?? 'Sesión');
+
+/** Sesión de práctica de una situación del modo supervivencia. Devuelve null si no hay nada que practicar. */
+export async function startSituationSession(db, situationId, { now, rng = Math.random } = {}) {
+  const situation = await db.get('items', situationId);
+  if (!situation) return null;
+  const queue = situationSteps(situation, await db.getAll('items'), { rng });
+  if (!queue.length) return null;
+  const startedAt = nowIso(now);
+  const session = {
+    id: `ses-${new Date(startedAt).getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    mode: 'situation', situationId, startedAt, updatedAt: startedAt, queue, index: 0, results: [],
+  };
+  await db.put('sessions', session);
+  return session;
+}
+
+/**
+ * Registra (o actualiza) una ronda de «Escuchar y elegir» como sesión ya terminada, para que sus
+ * aciertos y fallos cuenten en el mapa de conocimientos y en los objetivos. No toca los repasos.
+ * `answers`: [{ question: { itemId, audio, answer }, chosen, at }] en orden.
+ */
+export async function saveListenSession(db, id, answers, { startedAt }) {
+  const last = answers[answers.length - 1]?.at ?? startedAt;
+  const session = {
+    id, mode: 'listen', startedAt, updatedAt: last, finishedAt: last, index: answers.length,
+    queue: answers.map((a) => ({ step: 'listen', exercise: { kind: 'listen', itemId: a.question.itemId, prompt: a.question.audio, answers: [a.question.answer] } })),
+    results: answers.map((a, i) => ({ index: i, result: a.chosen === a.question.answer ? 'good' : 'again', itemId: a.question.itemId, at: a.at })),
+  };
+  await db.put('sessions', session);
+  return session;
 }
 
 /** Crea y guarda una sesión. Devuelve null si no hay nada que practicar. */
@@ -149,7 +205,7 @@ export async function addNewToSession(db, session, count = 3, now) {
  * Registra la respuesta del paso actual y avanza.
  * result: again | hard | good | easy. En "again" se guarda el error con la categoría elegida.
  */
-export async function submitAnswer(db, session, { result, userAnswer = '', category, now = new Date() }) {
+export async function submitAnswer(db, session, { result, userAnswer = '', category, detection, now = new Date() }) {
   const current = session.queue[session.index];
   if (!current) throw new Error('La sesión no tiene más pasos.');
   const e = current.exercise;
@@ -159,11 +215,13 @@ export async function submitAnswer(db, session, { result, userAnswer = '', categ
   const itemIds = e.kind === 'learn' ? [e.itemId] : (e.itemId ? [e.itemId] : e.itemIds ?? []);
   const reviews = new Map((await db.getAll('reviews')).map((r) => [r.itemId, r]));
   const byId = new Map((await db.getAll('items')).map((i) => [i.id, i]));
+  const newReviews = new Map();
 
   for (const id of itemIds) {
     const item = byId.get(id);
     if (!item) continue;
     const review = gradeReview(reviews.get(id) ?? newReview(id, now), e.kind === 'learn' ? 'good' : result, now);
+    newReviews.set(id, review);
     ops.push({ store: 'reviews', op: 'put', value: review });
     const status = e.kind === 'learn' ? 'learning' : nextStatus(item.status, review, result);
     if (status !== item.status) ops.push({ store: 'items', op: 'put', value: { ...item, status, updatedAt: stamp } });
@@ -172,13 +230,19 @@ export async function submitAnswer(db, session, { result, userAnswer = '', categ
   if (e.kind !== 'learn') {
     if (result === 'again') {
       const m = newMistake({
-        itemId: itemIds[0], exerciseId: e.exerciseItemId, userAnswer,
+        itemId: itemIds[0], exerciseId: e.exerciseItemId, userAnswer, detection, exerciseKind: e.kind,
         category: category ?? e.defaultCategory ?? 'vocabulario', expected: e.answers[0],
       }, now);
       ops.push({ store: 'mistakes', op: 'put', value: m });
-    } else if (current.step === 'errors') {
+    } else {
+      // Resolver (práctica de errores) y dar por superado (3 aciertos seguidos) pueden tocar el mismo
+      // error: se combinan para escribir cada uno una sola vez.
       const mistakes = await db.getAll('mistakes');
-      for (const id of itemIds) ops.push(...resolveOps(mistakes, id));
+      const changed = new Map();
+      const collect = (list) => { for (const o of list) changed.set(o.value.id, { ...(changed.get(o.value.id) ?? o.value), ...o.value }); };
+      if (current.step === 'errors') for (const id of itemIds) collect(resolveOps(mistakes, id));
+      for (const [id, review] of newReviews) collect(overcomeOps(mistakes, id, review, stamp));
+      for (const value of changed.values()) ops.push({ store: 'mistakes', op: 'put', value });
     }
   }
 

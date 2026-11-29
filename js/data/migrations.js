@@ -3,9 +3,13 @@
 // Regla: aceptar versiones anteriores (migrando), rechazar versiones futuras.
 import { FORMAT_NAME, SCHEMA_VERSION } from './schema.js';
 
-// Aún no hay migraciones: la versión 1 es la primera.
-// Ejemplo futuro:  1: (env) => ({ ...env, items: env.items.map(...) }),
-export const MIGRATIONS = {};
+// 1→2: la versión 2 añade las colecciones "journal" (diario) y "changes" (versiones previas)
+// en los backups. Un backup v1 no las tenía: se declaran vacías. No se toca nada más.
+export const MIGRATIONS = {
+  1: (env) => (env.exportKind === 'backup'
+    ? { ...env, journal: env.journal ?? [], changes: env.changes ?? [] }
+    : env),
+};
 
 export class MigrationError extends Error {
   constructor(message) {

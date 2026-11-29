@@ -62,6 +62,20 @@ export function checkAnswer(input, answers, { lang = 'pl', confusables = [] } = 
   };
 }
 
+/**
+ * Cómo se detectó el error (campo `detection`):
+ *  - user: la persona cambió la categoría sugerida.
+ *  - rule: una regla simple y verificable (mismas letras sin diacríticos, otra palabra que se confunde,
+ *    mismas palabras en otro orden o una errata de una letra).
+ *  - expected: simplemente no coincide con ninguna respuesta esperada documentada.
+ * La app no analiza gramática compleja: nunca se presenta una detección como verificación gramatical.
+ */
+export function detectionOf(result, { suggested, chosen } = {}) {
+  if (chosen && suggested && chosen !== suggested) return 'user';
+  if (result.sameWordsDifferentOrder || result.sameLetters || result.confusable || result.ambiguous || result.distance === 1) return 'rule';
+  return 'expected';
+}
+
 /** Categoría de error sugerida (el usuario la confirma o cambia con un toque). */
 export function suggestMistakeCategory(result, exercise = {}) {
   if (result.sameWordsDifferentOrder) return 'orden';

@@ -3,7 +3,7 @@
 // La versión de IndexedDB (DB_VERSION) es independiente del schemaVersion del JSON.
 
 export const DB_NAME = 'polski-lab';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 const STORES = {
   items: { keyPath: 'id', indexes: ['type', 'category', 'status', 'source'] },
@@ -11,6 +11,10 @@ const STORES = {
   mistakes: { keyPath: 'id', indexes: ['itemId', 'category', 'at'] },
   sessions: { keyPath: 'id', indexes: ['startedAt'] },
   meta: { keyPath: 'key', indexes: [] },
+  // v2: bandeja de entrada, diario y versiones previas de elementos.
+  inbox: { keyPath: 'id', indexes: ['status', 'batchId'] },
+  journal: { keyPath: 'id', indexes: ['date'] },
+  changes: { keyPath: 'id', indexes: ['itemId', 'at'] },
 };
 export const STORE_NAMES = Object.keys(STORES);
 

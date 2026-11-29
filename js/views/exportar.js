@@ -6,10 +6,12 @@ import { saveFile } from '../ui/download.js';
 import * as exp from '../services/exporter.js';
 import { exportableSettings, saveSettings } from '../services/settings.js';
 import { listCategories } from '../services/items.js';
+import { recordBackup } from '../services/backups.js';
+import { inboxCount } from '../services/inbox.js';
 
 export default async function exportar(root) {
   const { db } = ctx;
-  const categories = await listCategories(db);
+  const [categories, pendingInbox] = await Promise.all([listCategories(db), inboxCount(db)]);
 
   async function run(label, build, { ext = 'json', mime = 'application/json', backup = false } = {}) {
     try {
@@ -18,7 +20,12 @@ export default async function exportar(root) {
       const filename = exp.exportFilename(label, ext);
       const outcome = await saveFile(filename, content, mime);
       if (outcome === 'cancelled') return;
-      if (backup) saveSettings({ lastBackupAt: new Date().toISOString() });
+      if (backup) {
+        saveSettings({ lastBackupAt: new Date().toISOString() });
+        await recordBackup(db, { kind: 'completo', filename, size: content.length, counts: {
+          items: data.items.length, reviews: data.reviews.length, mistakes: data.mistakes.length, sessions: data.sessions.length,
+          journal: data.journal.length, changes: data.changes.length }, checksum: data.checksum ?? null });
+      }
       toast(outcome === 'shared' ? 'Archivo compartido.' : `Descargado: ${filename}`, { ms: 5000 });
     } catch (err) {
       toast(`No se pudo exportar: ${err.message}`, { ms: 7000 });
@@ -31,7 +38,8 @@ export default async function exportar(root) {
     h('p', { class: 'muted' }, 'Tus datos te pertenecen. Estos archivos JSON se pueden volver a importar en Polski Lab o usarse en otras herramientas.'),
     h('div', { class: 'card' },
       h('h2', {}, 'Backup completo'),
-      h('p', { class: 'small muted' }, 'Biblioteca, repasos, errores, sesiones y ajustes. Sirve para restaurar tu aprendizaje en otro dispositivo.'),
+      h('p', { class: 'small muted' }, 'Biblioteca, repasos, errores, sesiones, diario, versiones anteriores y ajustes. Sirve para restaurar tu aprendizaje en otro dispositivo.'),
+      pendingInbox ? h('p', { class: 'small', style: 'color:var(--warn, inherit)' }, `Ojo: la bandeja tiene ${pendingInbox} elementos sin revisar que NO se incluyen en el backup. Apruébalos en la bandeja si quieres que queden respaldados.`) : null,
       h('button', { class: 'btn btn-primary btn-block btn-big', onclick: () => run('backup', () => exp.exportBackup(db, { settings: exportableSettings() }), { backup: true }) }, 'Generar backup completo')),
     h('div', { class: 'card' },
       h('h2', {}, 'Biblioteca'),
@@ -50,6 +58,16 @@ export default async function exportar(root) {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn', onclick: () => run('errores', () => exp.exportMistakes(db)) }, 'Errores'),
         h('button', { class: 'btn', onclick: () => run('progreso', () => exp.exportProgress(db)) }, 'Progreso e historial'))),
+    h('div', { class: 'card' },
+      h('h2', {}, 'Informe de aprendizaje'),
+      h('p', { class: 'small muted' }, 'Resumen de tu estudio (Markdown, JSON y texto para ChatGPT). No es un backup y no se puede restaurar.'),
+      h('a', { class: 'btn', href: '#/informe' }, 'Abrir informe')),
+    h('div', { class: 'card' },
+      h('h2', {}, 'Diario personal'),
+      h('p', { class: 'small muted' }, 'Tus entradas con su versión corregida y explicaciones. JSON para importar en otra biblioteca; Markdown para leer o compartir (los datos personales salen del dispositivo solo si tú los compartes).'),
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'btn', onclick: () => run('diario', () => exp.exportJournal(db)) }, 'Diario (JSON)'),
+        h('button', { class: 'btn', onclick: () => run('diario', () => exp.exportJournalMarkdown(db), { ext: 'md', mime: 'text/markdown' }) }, 'Diario (Markdown)'))),
     h('div', { class: 'card' },
       h('h2', {}, 'Otros formatos'),
       h('p', { class: 'small muted' }, 'CSV: vocabulario y frases, sin conjugaciones ni historial. Markdown: apuntes y gramática, solo lectura.'),

@@ -4,13 +4,14 @@ import { pageHead, emptyState } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { getSettings } from '../services/settings.js';
-import { startSession, getUnfinishedSession, buildQueue, MODES } from '../services/session.js';
+import { startSession, getUnfinishedSession, buildQueue, MODES, modeLabel } from '../services/session.js';
 
 const DESCRIPTIONS = {
   study: 'Repaso, recuperación, errores y frases. Unos 10–15 minutos.',
   review: 'Solo lo que toca repasar hoy, sin ver la traducción.',
   errors: 'Ejercicios generados a partir de tus errores sin resolver.',
   sentences: 'Ordena palabras y construye frases en polaco.',
+  transform: 'Cambia pronombre, tiempo o número usando lo que ya conoces.',
 };
 
 export default async function practicar(root) {
@@ -19,7 +20,7 @@ export default async function practicar(root) {
   const unfinished = await getUnfinishedSession(db);
   if (unfinished) {
     root.append(h('div', { class: 'card' }, h('h2', {}, 'Tienes una sesión a medias'),
-      h('p', { class: 'muted' }, `${MODES[unfinished.mode]}: ${unfinished.index} de ${unfinished.queue.length}.`),
+      h('p', { class: 'muted' }, `${modeLabel(unfinished.mode)}: ${unfinished.index} de ${unfinished.queue.length}.`),
       h('a', { class: 'btn btn-primary btn-block', href: `#/sesion/${encodeURIComponent(unfinished.id)}` }, 'Continuar')));
   }
 
@@ -47,5 +48,14 @@ export default async function practicar(root) {
       h('button', { class: `btn btn-block ${mode === 'study' ? 'btn-primary' : ''}`, onclick: () => launch(mode) },
         count ? `Empezar (${count} ejercicios)` : 'Empezar')));
   }
+  root.append(h('div', { class: 'card' }, h('h2', {}, 'Supervivencia en Polonia'),
+    h('p', { class: 'muted' }, 'Supermercado, transporte, restaurante, farmacia… frases y diálogos para el día a día.'),
+    h('a', { class: 'btn btn-block', href: '#/supervivencia' }, 'Ver situaciones')));
+  root.append(h('div', { class: 'card' }, h('h2', {}, 'Diario en polaco'),
+    h('p', { class: 'muted' }, 'Escribe 3 a 5 frases al día. Tu texto original se conserva siempre tal cual.'),
+    h('a', { class: 'btn btn-block', href: '#/diario' }, 'Abrir diario')));
+  root.append(h('div', { class: 'card' }, h('h2', {}, 'Sonidos polacos'),
+    h('p', { class: 'muted' }, 'ą, ć, ę, ł, sz, cz, rz… con audio, ejemplos y práctica de escucha.'),
+    h('a', { class: 'btn btn-block', href: '#/sonidos' }, 'Entrenar sonidos')));
   root.append(offer);
 }

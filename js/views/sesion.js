@@ -1,11 +1,12 @@
 // Ejecución de una sesión de práctica (cualquier modo). El avance se guarda en cada respuesta.
 import { ctx } from '../app.js';
 import { h, add, clear, icon } from '../ui/dom.js';
-import { MISTAKE_LABELS, STATUS_LABELS, speakButton } from '../ui/components.js';
+import { MISTAKE_LABELS, STATUS_LABELS, speakButton, audioPlayer, pronunciationCard } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
-import { checkAnswer, suggestMistakeCategory } from '../services/answers.js';
+import { checkAnswer, suggestMistakeCategory, detectionOf } from '../services/answers.js';
 import { getSettings } from '../services/settings.js';
+import { normalizeStrict } from '../services/text.js';
 import { submitAnswer, finishSession, addNewToSession, sessionSummary, STEP_LABELS } from '../services/session.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
@@ -47,15 +48,17 @@ export default async function sesion(root, { params: [id] }) {
     const step = session.queue[session.index];
     root.append(h('div', { class: 'step-label' }, STEP_LABELS[step.step] ?? ''));
     if (step.exercise.kind === 'learn') await renderLearn(step.exercise);
-    else renderQuestion(step);
+    else renderQuestion(step, step.exercise.itemId ? await db.get('items', step.exercise.itemId) : null);
   }
 
   async function renderLearn(e) {
     const item = await db.get('items', e.itemId);
     if (!item) return save(() => submitAnswer(db, session, { result: 'good' }));
     add(root,
-      h('div', { class: 'prompt' }, item.pl, speakButton(item.pl)),
+      h('div', { class: 'prompt' }, item.pl),
       h('div', { class: 'sub' }, item.es ?? ''),
+      audioPlayer(item.pl),
+      pronunciationCard(item),
       item.explanation ? h('div', { class: 'card flat' }, item.explanation) : null,
       (item.examples ?? []).slice(0, 3).map((x) => h('div', { class: 'example' },
         h('div', { class: 'grow' }, h('div', { class: 'pl' }, x.pl), h('div', { class: 'muted small' }, x.es ?? '')), speakButton(x.pl))),
@@ -63,8 +66,17 @@ export default async function sesion(root, { params: [id] }) {
       h('button', { class: 'btn btn-primary btn-block btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'good' })) }, 'Entendido'));
   }
 
-  function renderQuestion(step) {
+  function renderQuestion(step, item) {
     const e = step.exercise;
+    // Después de responder: escuchar la forma correcta (también lenta o por partes) y compararla con
+    // la aproximación escrita, si el elemento la tiene y la respuesta es precisamente ese elemento.
+    const afterAudio = (matched) => {
+      if (e.lang === 'pl') {
+        const same = item && normalizeStrict(item.pl) === normalizeStrict(matched);
+        return [audioPlayer(matched), same ? pronunciationCard(item) : null];
+      }
+      return e.speak ? [audioPlayer(e.speak)] : [];
+    };
     const usesTokens = Array.isArray(e.words) && e.words.length > 0;
     const answerArea = h('div');
     const feedback = h('div');
@@ -136,14 +148,15 @@ export default async function sesion(root, { params: [id] }) {
         h('strong', {}, '¡Correcto!'),
         result.diacriticsMissing ? h('div', { class: 'answer-line' }, `Se escribe: ${result.matched}`) : null,
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
-        e.lang === 'pl' ? speakButton(result.matched) : null),
+        afterAudio(result.matched)),
       h('p', { class: 'muted small', style: 'text-align:center' }, '¿Qué tan fácil fue?'),
       h('div', { class: 'grade-row' }, [['hard', 'Difícil'], ['good', 'Bien'], ['easy', 'Fácil']].map(([r, label]) =>
         h('button', { class: `btn btn-big ${r === 'good' ? 'btn-primary' : ''}`, onclick: () => save(() => submitAnswer(db, session, { result: r, userAnswer: given })) }, label))));
     }
 
     function showWrong(result, given) {
-      let category = suggestMistakeCategory(result, e);
+      const suggested = suggestMistakeCategory(result, e);
+      let category = suggested;
       const catBox = h('div', { class: 'cat-grid', role: 'radiogroup', 'aria-label': 'Tipo de error' });
       const paintCats = () => catBox.replaceChildren(...MISTAKE_CATEGORIES.map((c) => h('button', {
         class: 'chip', type: 'button', role: 'radio', 'aria-pressed': String(c === category), 'aria-checked': String(c === category),
@@ -158,11 +171,11 @@ export default async function sesion(root, { params: [id] }) {
         h('div', { class: 'answer-line' }, result.matched),
         given ? h('div', { class: 'small' }, `Tu respuesta: ${given}`) : null,
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
-        e.lang === 'pl' ? speakButton(result.matched) : null),
+        afterAudio(result.matched)),
       h('p', { class: 'muted small' }, '¿Qué tipo de error fue? (toca para cambiarlo)'),
       catBox,
       h('div', { class: 'btn-row' },
-        h('button', { class: 'btn btn-primary btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'again', userAnswer: given, category })) }, 'Continuar'),
+        h('button', { class: 'btn btn-primary btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'again', userAnswer: given, category, detection: detectionOf(result, { suggested, chosen: category }) })) }, 'Continuar'),
         !result.skipped ? h('button', { class: 'btn', onclick: () => save(() => submitAnswer(db, session, { result: 'good', userAnswer: given })) }, 'Mi respuesta también era válida') : null));
     }
   }

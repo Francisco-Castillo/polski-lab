@@ -3,13 +3,18 @@
 // exige subir SCHEMA_VERSION, añadir una migración y actualizar la documentación.
 
 export const FORMAT_NAME = 'polski-lab';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const ITEM_TYPES = ['word', 'phrase', 'verb', 'grammar', 'exercise', 'note', 'situation'];
 export const SOURCES = ['chatgpt', 'polychat', 'manual', 'polskilab', 'imported'];
 export const STATUSES = ['pending', 'learning', 'learned'];
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const EXPORT_KINDS = ['library', 'backup', 'partial'];
+
+// Cómo se supo que algo es un error: contra una respuesta esperada documentada, por una regla simple
+// verificable (diacrítico, errata, orden), clasificado por la persona o corregido por una fuente externa.
+export const DETECTIONS = ['expected', 'rule', 'user', 'external'];
+export const CHANGE_REASONS = ['edit', 'replace', 'delete', 'restore'];
 
 export const EXERCISE_KINDS = ['translate', 'build', 'order', 'fill'];
 export const REVIEW_RESULTS = ['again', 'hard', 'good', 'easy'];

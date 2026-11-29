@@ -1,11 +1,12 @@
 // Importación: validar → migrar → detectar duplicados/conflictos → vista previa → confirmar.
 // analyzeImport() no modifica nada; applyImport() y restoreReplace() escriben de forma atómica.
-import { LIMITS } from '../data/schema.js';
+import { LIMITS, FORMAT_NAME, SCHEMA_VERSION } from '../data/schema.js';
 import { validateEnvelope } from '../data/validate.js';
 import { migrate, MigrationError } from '../data/migrations.js';
 import { csvToEnvelope, CsvError } from './csv.js';
 import { verifyChecksum } from './exporter.js';
-import { slugId, uniqueId, duplicateKey } from './items.js';
+import { slugId, uniqueId, duplicateKey, sameContent } from './items.js';
+import { recordChangeOps } from './changes.js';
 
 export class ImportError extends Error {
   constructor(message) {
@@ -15,11 +16,6 @@ export class ImportError extends Error {
 }
 
 const nowIso = (now) => new Date(now ?? Date.now()).toISOString();
-
-// Campos que definen el contenido; se ignoran los de uso personal al comparar.
-const CONTENT_FIELDS = ['type', 'pl', 'es', 'explanation', 'examples', 'category', 'level', 'tags', 'data'];
-const canon = (v) => JSON.stringify(v ?? null);
-const sameContent = (a, b) => CONTENT_FIELDS.every((k) => canon(a[k]) === canon(b[k]));
 
 /** Acciones que el usuario puede elegir para cada estado (la primera es la de por defecto). */
 export function allowedActions(status) {
@@ -51,14 +47,67 @@ function parseInput(text, filename) {
   try {
     return { raw: JSON.parse(text.replace(/^﻿/, '')), csvWarnings: [] };
   } catch (err) {
+    const fromLines = linesToEnvelope(text);
+    if (fromLines) return { raw: fromLines, csvWarnings: [] };
     throw new ImportError(`El texto no es JSON válido: ${err.message}`);
   }
+}
+
+/**
+ * Texto simple: una entrada por línea con el formato `polaco = español`.
+ * Devuelve null si alguna línea no lo cumple (entonces se informa del error de JSON).
+ * El tipo es una suposición (varias palabras o puntuación final → frase; si no, palabra): la
+ * persona puede corregirlo en la bandeja antes de aprobar.
+ */
+export function linesToEnvelope(text) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (!lines.length || lines.length > LIMITS.maxItems) return null;
+  const items = [];
+  for (const line of lines) {
+    const m = line.match(/^(.+?)\s+=\s+(.+)$/);
+    if (!m) return null;
+    const pl = m[1].trim();
+    items.push({ type: /\s|[.?!]$/.test(pl) ? 'phrase' : 'word', pl, es: m[2].trim() });
+  }
+  return { format: FORMAT_NAME, schemaVersion: SCHEMA_VERSION, items };
+}
+
+/** Índices para clasificar elementos frente a la biblioteca actual. */
+export function libraryIndex(items) {
+  return { byId: new Map(items.map((i) => [i.id, i])), byKey: new Map(items.map((i) => [duplicateKey(i), i])) };
+}
+
+/** Estado de un elemento frente a la biblioteca: new | same | conflict | possible-duplicate. */
+export function classifyAgainst(item, { byId, byKey }) {
+  if (byId.has(item.id)) {
+    const existing = byId.get(item.id);
+    return { status: sameContent(item, existing) ? 'same' : 'conflict', existing };
+  }
+  const dup = byKey.get(duplicateKey(item));
+  return dup ? { status: 'possible-duplicate', existing: dup } : { status: 'new', existing: null };
 }
 
 const hasPathIndex = (path, collection, i) => {
   const base = `${collection}[${i}]`;
   return path === base || path.startsWith(`${base}.`);
 };
+
+/**
+ * Lee, migra y valida un archivo sin tocar la base de datos (para verificar un backup).
+ * Lanza ImportError si no se puede ni leer.
+ */
+export async function inspectEnvelope(text, filename = '') {
+  const { raw } = parseInput(text, filename);
+  const checksum = await verifyChecksum(raw);
+  let migrated;
+  try {
+    migrated = migrate(raw);
+  } catch (err) {
+    if (err instanceof MigrationError) throw new ImportError(err.message);
+    throw err;
+  }
+  return { envelope: migrated.envelope, migration: migrated, checksum, validation: validateEnvelope(migrated.envelope) };
+}
 
 /**
  * Analiza el contenido sin modificar nada. Devuelve el plan para la vista previa.
@@ -79,19 +128,18 @@ export async function analyzeImport(db, text, { filename = '' } = {}) {
   const validation = validateEnvelope(envelope);
 
   // Errores que afectan al archivo entero (no a un elemento concreto) bloquean la importación.
-  const fatalErrors = validation.errors.filter((e) => !/^(items|reviews|mistakes|sessions)\[/.test(e.path));
+  const fatalErrors = validation.errors.filter((e) => !/^(items|reviews|mistakes|sessions|journal|changes)\[/.test(e.path));
   const plan = {
     envelope, migration: { from: migrated.from, to: migrated.to, applied: migrated.applied },
     checksum, validation, csvWarnings, fatalErrors, blocked: fatalErrors.length > 0,
-    entries: [], extras: { reviews: [], mistakes: [], sessions: [], settings: null },
+    entries: [], extras: { reviews: [], mistakes: [], sessions: [], journal: [], changes: [], settings: null },
     counts: { new: 0, same: 0, conflict: 0, 'possible-duplicate': 0, 'duplicate-in-file': 0, invalid: 0 },
     invalidExtras: 0,
   };
   if (plan.blocked) return plan;
 
   const existing = await db.getAll('items');
-  const byId = new Map(existing.map((i) => [i.id, i]));
-  const byKey = new Map(existing.map((i) => [duplicateKey(i), i]));
+  const { byId, byKey } = libraryIndex(existing);
   const seenKeys = new Set();
   const defaultSource = envelope.source ?? 'imported';
 
@@ -105,17 +153,10 @@ export async function analyzeImport(db, text, { filename = '' } = {}) {
       entry.item = item;
       entry.category = item.category || '(sin categoría)';
       const key = duplicateKey(item);
-      if (byId.has(item.id)) {
-        entry.existing = byId.get(item.id);
-        entry.status = sameContent(item, entry.existing) ? 'same' : 'conflict';
-      } else if (byKey.has(key)) {
-        entry.existing = byKey.get(key);
-        entry.status = 'possible-duplicate';
-      } else if (seenKeys.has(key)) {
-        entry.status = 'duplicate-in-file';
-      } else {
-        entry.status = 'new';
-      }
+      const found = classifyAgainst(item, { byId, byKey });
+      entry.status = found.status;
+      entry.existing = found.existing;
+      if (found.status === 'new' && seenKeys.has(key)) entry.status = 'duplicate-in-file';
       seenKeys.add(key);
     }
     entry.action = allowedActions(entry.status)[0];
@@ -123,7 +164,7 @@ export async function analyzeImport(db, text, { filename = '' } = {}) {
     plan.entries.push(entry);
   });
 
-  for (const key of ['reviews', 'mistakes', 'sessions']) {
+  for (const key of ['reviews', 'mistakes', 'sessions', 'journal', 'changes']) {
     (envelope[key] ?? []).forEach((value, i) => {
       if (validation.errors.some((e) => hasPathIndex(e.path, key, i))) plan.invalidExtras += 1;
       else plan.extras[key].push(value);
@@ -161,7 +202,7 @@ function assertApplicable(plan, allowBadChecksum) {
 
 const emptyReport = () => ({
   added: 0, replaced: 0, keptBoth: 0, skipped: 0, invalid: 0,
-  reviewsAdded: 0, mistakesAdded: 0, sessionsAdded: 0, details: [],
+  reviewsAdded: 0, mistakesAdded: 0, sessionsAdded: 0, journalAdded: 0, changesAdded: 0, details: [],
 });
 
 /**
@@ -169,6 +210,16 @@ const emptyReport = () => ({
  * elegido ("replace"); los repasos y errores existentes se conservan. Todo en una transacción.
  */
 export async function applyImport(db, plan, { allowBadChecksum = false, now } = {}) {
+  const { ops, report } = await buildImportOps(db, plan, { allowBadChecksum, now });
+  await db.batch(ops);
+  return report;
+}
+
+/**
+ * Calcula las operaciones de escritura de una fusión sin ejecutarlas (así otros módulos, como la
+ * bandeja, pueden añadir sus propias operaciones y escribir todo en una única transacción).
+ */
+export async function buildImportOps(db, plan, { allowBadChecksum = false, now } = {}) {
   assertApplicable(plan, allowBadChecksum);
   const stamp = nowIso(now);
   const report = emptyReport();
@@ -191,6 +242,7 @@ export async function applyImport(db, plan, { allowBadChecksum = false, now } = 
       takenIds.add(base.id); presentIds.add(base.id); report.added += 1;
     } else if (action === 'replace') {
       const old = e.existing;
+      ops.push(...await recordChangeOps(db, old, 'replace', stamp)); // la versión reemplazada queda en el historial
       ops.push({ store: 'items', op: 'put', value: {
         ...base, createdAt: old.createdAt ?? base.createdAt, updatedAt: stamp,
         status: e.item.status ?? old.status, notes: e.item.notes ?? old.notes,
@@ -223,8 +275,20 @@ export async function applyImport(db, plan, { allowBadChecksum = false, now } = 
     sessionIds.add(s.id); report.sessionsAdded += 1;
   }
 
-  await db.batch(ops);
-  return report;
+  const journalIds = new Set((await db.getAll('journal')).map((j) => j.id));
+  for (const j of plan.extras.journal) {
+    if (journalIds.has(j.id)) continue; // nunca se sobrescribe una entrada del diario
+    ops.push({ store: 'journal', op: 'put', value: j });
+    journalIds.add(j.id); report.journalAdded += 1;
+  }
+  const changeIds = new Set((await db.getAll('changes')).map((c) => c.id));
+  for (const c of plan.extras.changes) {
+    if (changeIds.has(c.id)) continue;
+    ops.push({ store: 'changes', op: 'put', value: c });
+    changeIds.add(c.id); report.changesAdded += 1;
+  }
+
+  return { ops, report };
 }
 
 /**
@@ -234,7 +298,7 @@ export async function applyImport(db, plan, { allowBadChecksum = false, now } = 
 export async function restoreReplace(db, plan, { allowBadChecksum = false, applySettings } = {}) {
   assertApplicable(plan, allowBadChecksum);
   const report = emptyReport();
-  const ops = ['items', 'reviews', 'mistakes', 'sessions'].map((store) => ({ store, op: 'clear' }));
+  const ops = ['items', 'reviews', 'mistakes', 'sessions', 'journal', 'changes'].map((store) => ({ store, op: 'clear' }));
   const ids = new Set();
   for (const e of plan.entries) {
     if (e.status === 'invalid') { report.invalid += 1; continue; }
@@ -249,6 +313,8 @@ export async function restoreReplace(db, plan, { allowBadChecksum = false, apply
   }
   for (const m of plan.extras.mistakes) { ops.push({ store: 'mistakes', op: 'put', value: m }); report.mistakesAdded += 1; }
   for (const s of plan.extras.sessions) { ops.push({ store: 'sessions', op: 'put', value: s }); report.sessionsAdded += 1; }
+  for (const j of plan.extras.journal) { ops.push({ store: 'journal', op: 'put', value: j }); report.journalAdded += 1; }
+  for (const c of plan.extras.changes) { ops.push({ store: 'changes', op: 'put', value: c }); report.changesAdded += 1; }
 
   await db.batch(ops);
   if (plan.extras.settings && applySettings) applySettings(plan.extras.settings);

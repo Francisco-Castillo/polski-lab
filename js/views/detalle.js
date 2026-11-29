@@ -1,10 +1,14 @@
 import { ctx } from '../app.js';
-import { h } from '../ui/dom.js';
-import { pageHead, TYPE_LABELS, STATUS_LABELS, SOURCE_LABELS, speakButton, fmtDate } from '../ui/components.js';
+import { h, add } from '../ui/dom.js';
+import { pageHead, TYPE_LABELS, STATUS_LABELS, SOURCE_LABELS, speakButton, audioPlayer, pronunciationCard, fmtDate } from '../ui/components.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { updateItem, setStatus, deleteItem } from '../services/items.js';
+import { listChanges, restoreChange } from '../services/changes.js';
 import { VERB_PERSONS } from '../data/schema.js';
+import { hasPronunciationData } from '../services/pronunciation.js';
+import { masteryOf, MASTERY_RULES, MASTERY_LABELS } from '../services/mastery.js';
+import { RECALL_TYPES } from '../services/srs.js';
 
 const PERSON_LABELS = { ja: 'ja', ty: 'ty', on_ona_ono: 'on/ona/ono', my: 'my', wy: 'wy', oni_one: 'oni/one' };
 const TENSE_LABELS = { present: 'Presente', past: 'Pasado', future: 'Futuro' };
@@ -18,6 +22,17 @@ export default async function detalle(root, { params: [id] }) {
   }
   const review = await db.get('reviews', id);
   const mistakes = (await db.getAllByIndex('mistakes', 'itemId', id)).sort((a, b) => b.at.localeCompare(a.at));
+
+  const versions = await listChanges(db, { itemId: id, limit: 10 });
+  const favBtn = h('button', { class: 'btn btn-icon', type: 'button', onclick: async () => {
+    try { item = await updateItem(db, id, { favorite: !item.favorite }); paintFav(); } catch (err) { toast(err.message); }
+  } });
+  const paintFav = () => {
+    favBtn.textContent = item.favorite ? '★' : '☆';
+    favBtn.setAttribute('aria-label', item.favorite ? 'Quitar de favoritos' : 'Marcar como favorito');
+    favBtn.setAttribute('aria-pressed', String(Boolean(item.favorite)));
+  };
+  paintFav();
 
   const statusSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Estado de aprendizaje' });
   const paintStatus = () => statusSeg.replaceChildren(...Object.entries(STATUS_LABELS).map(([v, l]) =>
@@ -36,13 +51,36 @@ export default async function detalle(root, { params: [id] }) {
   }, `${t} ✕`)));
   paintTags();
 
+  const mastery = RECALL_TYPES.includes(item.type) ? masteryOf(review) : null;
   const conj = item.data?.conjugation;
-  root.append(
-    pageHead(TYPE_LABELS[item.type] ?? 'Elemento', { back: '#/biblioteca' }),
+  const legacyPron = item.data?.pronunciation;
+  const hasPron = hasPronunciationData(item);
+
+  // El campo antiguo `data.pronunciation` es texto libre: solo se mueve si la persona lo pide.
+  async function moveLegacyPronunciation() {
+    const ok = await confirmDialog({
+      title: '¿Mover a pronunciación aproximada?',
+      message: `«${legacyPron}» pasará al campo «pronunciación aproximada» y se quitará del campo antiguo. La versión anterior queda en el historial.`,
+      confirmText: 'Mover',
+    });
+    if (!ok) return;
+    const { pronunciation, ...data } = item.data;
+    try {
+      await updateItem(db, id, {
+        data: Object.keys(data).length ? data : undefined, pronunciation_available: true,
+        pronunciation_language: 'es', pronunciation_approx_es: legacyPron,
+      });
+      location.reload();
+    } catch (err) { toast(err.message, { ms: 6000 }); }
+  }
+  add(root,
+    pageHead(TYPE_LABELS[item.type] ?? 'Elemento', { back: '#/biblioteca', right: favBtn }),
     h('div', { class: 'card' },
-      h('div', { class: 'prompt', style: 'margin:8px 0' }, item.pl, speakButton(item.pl)),
+      h('div', { class: 'prompt', style: 'margin:8px 0' }, item.pl),
       item.es ? h('div', { class: 'sub' }, item.es) : null,
-      item.data?.pronunciation ? h('div', { class: 'sub small' }, `Pronunciación: ${item.data.pronunciation}`) : null),
+      ['word', 'phrase', 'verb', 'situation', 'note'].includes(item.type) ? audioPlayer(item.pl) : null),
+    pronunciationCard(item, { legacy: legacyPron }),
+    legacyPron && !hasPron ? h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: moveLegacyPronunciation }, 'Mover a «pronunciación aproximada»')) : null,
     h('h3', {}, 'Estado'), statusSeg);
 
   if (item.explanation) root.append(h('h3', {}, 'Explicación'), h('div', { class: 'card' }, item.explanation));
@@ -63,10 +101,11 @@ export default async function detalle(root, { params: [id] }) {
   }
   if (item.examples?.length) {
     root.append(h('h3', {}, 'Ejemplos'), h('div', { class: 'card' }, item.examples.map((x) => h('div', { class: 'example' },
-      h('div', { class: 'grow' }, h('div', { class: 'pl' }, x.pl), x.es ? h('div', { class: 'muted small' }, x.es) : null), speakButton(x.pl)))));
+      h('div', { class: 'grow' }, h('div', { class: 'pl' }, x.pl), x.es ? h('div', { class: 'muted small' }, x.es) : null,
+        x.pronunciation_approx_es ? h('div', { class: 'small' }, `≈ ${x.pronunciation_approx_es}`) : null), speakButton(x.pl)))));
   }
 
-  root.append(
+  add(root,
     h('h3', {}, 'Notas personales'), notes,
     h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: async () => {
       try { item = await updateItem(db, id, { notes: notes.value }); toast('Notas guardadas.'); } catch (err) { toast(err.message); }
@@ -78,6 +117,16 @@ export default async function detalle(root, { params: [id] }) {
       if ((item.tags ?? []).includes(t)) return toast('Esa etiqueta ya existe.');
       try { item = await updateItem(db, id, { tags: [...(item.tags ?? []), t] }); tagInput.value = ''; paintTags(); } catch (err) { toast(err.message); }
     } }, 'Añadir etiqueta')),
+    mastery ? masteryCard(mastery, review) : null,
+    versions.length ? h('details', { class: 'card' }, h('summary', {}, `Versiones anteriores (${versions.length})`),
+      h('ul', { class: 'list' }, versions.map((c) => h('li', { class: 'row' },
+        h('div', { class: 'grow' }, h('div', { class: 'title' }, `${c.previous.pl}${c.previous.es ? ` — ${c.previous.es}` : ''}`),
+          h('div', { class: 'muted small' }, fmtDate(c.at))),
+        h('button', { class: 'btn', onclick: async () => {
+          const ok = await confirmDialog({ title: '¿Restaurar esta versión?', message: 'Tu versión actual queda guardada en el historial.', confirmText: 'Restaurar' });
+          if (!ok) return;
+          try { await restoreChange(db, c.id); toast('Versión restaurada.'); location.reload(); } catch (err) { toast(err.message, { ms: 6000 }); }
+        } }, 'Restaurar'))))) : null,
     h('h3', {}, 'Datos'),
     h('dl', { class: 'card kv' },
       [['Categoría', item.category], ['Nivel', item.level], ['Origen', SOURCE_LABELS[item.source]],
@@ -91,7 +140,7 @@ export default async function detalle(root, { params: [id] }) {
       h('button', { class: 'btn btn-danger', onclick: async () => {
         const ok = await confirmDialog({
           title: '¿Eliminar este elemento?',
-          message: 'Se borrará de tu biblioteca junto con su estado de repaso. Los errores registrados se conservan. Si no tienes un backup reciente, expórtalo antes.',
+          message: 'Se quitará de tu biblioteca junto con su estado de repaso. Los errores registrados se conservan y el elemento queda en el Historial de cambios, desde donde puedes recuperarlo.',
           confirmText: 'Eliminar', danger: true,
         });
         if (!ok) return;
@@ -99,4 +148,25 @@ export default async function detalle(root, { params: [id] }) {
         toast('Elemento eliminado.');
         go('/biblioteca');
       } }, 'Eliminar')));
+}
+
+const RESULT_LABELS = { again: 'Fallo', hard: 'Difícil', good: 'Bien', easy: 'Fácil' };
+
+/** Dominio del elemento: nivel, motivo, conteos reales, reglas e historial reciente. */
+function masteryCard(m, review) {
+  const rows = [
+    ['Aciertos', m.correct], ['Fallos', m.incorrect], ['Aciertos seguidos', m.streak],
+    ['Último repaso', fmtDate(m.lastAt)], ['Próximo repaso', m.level === 'new' ? '' : fmtDate(m.dueAt)],
+    ['Intervalo actual', m.level === 'new' ? '' : `${m.intervalDays} días`],
+  ].filter(([, v]) => v !== '' && v != null);
+  const history = (review?.history ?? []).slice(-10).reverse();
+  return h('div', { class: 'card' },
+    h('h2', {}, 'Dominio'),
+    h('p', {}, h('strong', {}, m.label), ` — ${m.reason}`),
+    m.level === 'new' ? null : h('dl', { class: 'kv' }, rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, String(v))])),
+    h('details', {}, h('summary', { class: 'small muted' }, 'Cómo se calcula'),
+      h('ul', { class: 'small' }, MASTERY_RULES.map(([k, t]) => h('li', {}, h('strong', {}, `${MASTERY_LABELS[k]}: `), t))),
+      h('p', { class: 'muted small' }, 'Se basa solo en tus repasos reales. No mide cuánto sabes del idioma, solo cómo vas con este elemento.')),
+    history.length ? h('details', {}, h('summary', { class: 'small muted' }, `Últimos repasos (${history.length})`),
+      h('ul', { class: 'small' }, history.map((x) => h('li', {}, `${fmtDate(x.at)} · ${RESULT_LABELS[x.result] ?? x.result}`)))) : null);
 }

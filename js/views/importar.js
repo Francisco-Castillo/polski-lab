@@ -1,12 +1,14 @@
 // "Importar aprendizaje": archivo o texto → validar → vista previa → confirmar → informe.
 import { ctx } from '../app.js';
-import { h, clear } from '../ui/dom.js';
+import { h, add, clear } from '../ui/dom.js';
 import { pageHead, TYPE_LABELS } from '../ui/components.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { saveFile, copyText } from '../ui/download.js';
 import { LIMITS } from '../data/schema.js';
 import * as imp from '../services/importer.js';
 import * as exp from '../services/exporter.js';
+import * as inbox from '../services/inbox.js';
+import { recordBackup } from '../services/backups.js';
 import { applyImportedSettings, exportableSettings } from '../services/settings.js';
 import { applyTheme } from '../ui/theme.js';
 
@@ -26,7 +28,7 @@ export default async function importar(root) {
   let allowBadChecksum = false;
 
   const textarea = h('textarea', {
-    placeholder: 'Pega aquí el JSON generado por ChatGPT…', 'aria-label': 'JSON a importar', spellcheck: false,
+    placeholder: 'Pega aquí el JSON de ChatGPT, o líneas como: kot = gato', 'aria-label': 'JSON a importar', spellcheck: false,
     oninput: () => { source = { text: textarea.value, filename: '' }; fileLabel.textContent = ''; },
   });
   const fileLabel = h('p', { class: 'muted small' });
@@ -76,8 +78,8 @@ export default async function importar(root) {
     out.append(h('div', { class: 'card' },
       h('h2', {}, 'Vista previa'),
       h('p', { class: 'muted small' }, `Archivo con ${plan.entries.length} elementos`
-        + (plan.extras.reviews.length || plan.extras.mistakes.length || plan.extras.sessions.length
-          ? ` · ${plan.extras.reviews.length} repasos · ${plan.extras.mistakes.length} errores · ${plan.extras.sessions.length} sesiones` : '') + '.'),
+        + (plan.extras.reviews.length || plan.extras.mistakes.length || plan.extras.sessions.length || plan.extras.journal.length
+          ? ` · ${plan.extras.reviews.length} repasos · ${plan.extras.mistakes.length} errores · ${plan.extras.sessions.length} sesiones · ${plan.extras.journal.length} entradas de diario` : '') + '.'),
       plan.migration.applied.length ? h('p', { class: 'small' }, `Formato antiguo migrado automáticamente (${plan.migration.applied.join(', ')}).`) : null,
       h('ul', { class: 'list' }, Object.entries(STATUS_TEXT).filter(([k]) => c[k]).map(([k, label]) =>
         h('li', { class: 'row', style: 'min-height:44px' }, h('span', { class: 'grow' }, label), h('span', { class: 'badge' }, String(c[k])))))));
@@ -103,8 +105,11 @@ export default async function importar(root) {
 
     if (mode === 'merge') renderMerge();
 
-    out.append(h('div', { class: 'btn-row' }, h('button', { class: `btn btn-big ${mode === 'replace' ? 'btn-danger' : 'btn-primary'}`, onclick: confirmAndApply },
-      mode === 'replace' ? 'Restaurar todo…' : 'Importar…')));
+    add(out, h('div', { class: 'btn-row' },
+      mode === 'merge' ? h('button', { class: 'btn btn-big btn-primary', onclick: sendToInbox }, 'Enviar a la bandeja') : null,
+      h('button', { class: `btn btn-big ${mode === 'replace' ? 'btn-danger' : ''}`, onclick: confirmAndApply },
+        mode === 'replace' ? 'Restaurar todo…' : 'Importar directamente…')),
+    mode === 'merge' ? h('p', { class: 'small muted' }, 'La bandeja guarda el material para revisarlo y clasificarlo con calma; no cambia tu biblioteca hasta que apruebes cada elemento.') : null);
   }
 
   function renderMerge() {
@@ -130,6 +135,20 @@ export default async function importar(root) {
     }
   }
 
+  async function sendToInbox() {
+    try {
+      const r = await inbox.addToInbox(db, plan);
+      plan = null;
+      textarea.value = '';
+      clear(out).append(h('div', { class: 'card ok' }, h('h2', {}, 'Enviado a la bandeja'),
+        h('p', {}, `${r.added} elementos por revisar` + (r.alreadyInInbox ? ` · ${r.alreadyInInbox} ya estaban en la bandeja` : '')
+          + (r.skipped ? ` · ${r.skipped} omitidos (no válidos, ya los tienes o repetidos)` : '') + '.'),
+        h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-primary', href: '#/bandeja' }, 'Revisar bandeja'))));
+    } catch (err) {
+      showError(err.message);
+    }
+  }
+
   async function confirmAndApply() {
     try {
       if (mode === 'replace') {
@@ -140,8 +159,11 @@ export default async function importar(root) {
         });
         if (!ok) return;
         const current = await exp.exportBackup(db, { settings: exportableSettings() });
-        const result = await saveFile(exp.exportFilename('backup-previo', 'json'), exp.serialize(current));
+        const filename = exp.exportFilename('backup-previo', 'json');
+        const content = exp.serialize(current);
+        const result = await saveFile(filename, content);
         if (result === 'cancelled') return toast('Restauración cancelada: guarda el backup previo para continuar.', { ms: 6000 });
+        await recordBackup(db, { kind: 'previo', filename, size: content.length, counts: { items: current.items.length }, checksum: current.checksum ?? null });
         const report = await imp.restoreReplace(db, plan, { allowBadChecksum, applySettings: (s) => { applyImportedSettings(s); applyTheme(); } });
         return showReport(report, true);
       }
@@ -168,6 +190,7 @@ export default async function importar(root) {
       h('ul', { class: 'list' }, [
         ['Añadidos', r.added], ['Reemplazados', r.replaced], ['Guardados como copia', r.keptBoth], ['Omitidos', r.skipped],
         ['No válidos', r.invalid], ['Repasos importados', r.reviewsAdded], ['Errores importados', r.mistakesAdded], ['Sesiones importadas', r.sessionsAdded],
+        ['Entradas de diario', r.journalAdded], ['Versiones anteriores', r.changesAdded],
       ].filter(([, n]) => n).map(([l, n]) => h('li', { class: 'row', style: 'min-height:44px' }, h('span', { class: 'grow' }, l), h('span', { class: 'badge' }, String(n))))),
       h('div', { class: 'btn-row' }, h('a', { class: 'btn btn-primary', href: '#/biblioteca' }, 'Ver biblioteca'))));
   }
@@ -186,7 +209,8 @@ export default async function importar(root) {
 
   root.append(
     pageHead('Importar aprendizaje', { back: '#/ajustes' }),
-    h('p', { class: 'muted' }, 'Importa JSON (formato Polski Lab) o CSV. Antes de guardar nada verás una vista previa.'),
+    h('p', { class: 'muted' }, 'Importa JSON (formato Polski Lab), CSV o líneas «polaco = español». Antes de guardar nada verás una vista previa.'),
+    h('a', { class: 'btn', href: '#/bandeja' }, 'Ir a la bandeja'),
     h('div', { class: 'card' },
       h('h3', {}, 'Desde un archivo'), fileInput, fileLabel,
       h('h3', {}, 'O pega el JSON'), textarea,

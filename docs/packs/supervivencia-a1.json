@@ -1,0 +1,2101 @@
+{
+  "format": "polski-lab",
+  "schemaVersion": 2,
+  "source": "polskilab",
+  "items": [
+    {
+      "id": "vocab-chleb",
+      "type": "word",
+      "pl": "chleb",
+      "es": "pan",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "chleby"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-mleko",
+      "type": "word",
+      "pl": "mleko",
+      "es": "leche",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "neutro",
+        "plural": "mleka"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-woda",
+      "type": "word",
+      "pl": "woda",
+      "es": "agua",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "wody"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-ser",
+      "type": "word",
+      "pl": "ser",
+      "es": "queso",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "sery"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-sklep",
+      "type": "word",
+      "pl": "sklep",
+      "es": "tienda",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "sklepy"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-kasa",
+      "type": "word",
+      "pl": "kasa",
+      "es": "caja (donde se paga)",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "kasy"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-karta",
+      "type": "word",
+      "pl": "karta",
+      "es": "tarjeta",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "karty"
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-supermercado-1",
+      "type": "exercise",
+      "pl": "Traducir: Quisiera pan, por favor.",
+      "data": {
+        "kind": "translate",
+        "prompt": "Quisiera pan, por favor.",
+        "answers": [
+          "Poproszę chleb."
+        ]
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-supermercado-2",
+      "type": "exercise",
+      "pl": "Traducir: ¿Cuánto cuesta esto?",
+      "data": {
+        "kind": "translate",
+        "prompt": "¿Cuánto cuesta esto?",
+        "answers": [
+          "Ile to kosztuje?"
+        ]
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-supermercado-3",
+      "type": "exercise",
+      "pl": "Ordenar: Czy mogę zapłacić kartą?",
+      "data": {
+        "kind": "order",
+        "prompt": "Czy mogę zapłacić kartą?",
+        "answers": [
+          "Czy mogę zapłacić kartą?"
+        ],
+        "words": [
+          "zapłacić",
+          "Czy",
+          "kartą?",
+          "mogę"
+        ]
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-supermercado",
+      "type": "situation",
+      "pl": "W supermarkecie",
+      "examples": [
+        {
+          "pl": "Poproszę wodę.",
+          "es": "Quisiera agua, por favor."
+        }
+      ],
+      "data": {
+        "title_es": "En el supermercado",
+        "context": "Estás en un supermercado o en una tienda pequeña. Quieres pedir un producto, preguntar un precio y pagar.",
+        "phrases": [
+          {
+            "pl": "Dzień dobry.",
+            "es": "Buenos días."
+          },
+          {
+            "pl": "Poproszę chleb.",
+            "es": "Quisiera pan, por favor."
+          },
+          {
+            "pl": "Ile to kosztuje?",
+            "es": "¿Cuánto cuesta esto?"
+          },
+          {
+            "pl": "Gdzie jest mleko?",
+            "es": "¿Dónde está la leche?"
+          },
+          {
+            "pl": "Czy mogę zapłacić kartą?",
+            "es": "¿Puedo pagar con tarjeta?"
+          },
+          {
+            "pl": "To wszystko, dziękuję.",
+            "es": "Eso es todo, gracias."
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Przy kasie",
+            "lines": [
+              {
+                "speaker": "Kasjer",
+                "pl": "Dzień dobry. Gotówką czy kartą?",
+                "es": "Buenos días. ¿Efectivo o tarjeta?"
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Kartą, poproszę.",
+                "es": "Con tarjeta, por favor."
+              },
+              {
+                "speaker": "Kasjer",
+                "pl": "To będzie dziesięć złotych.",
+                "es": "Son diez eslotis."
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Dziękuję. Do widzenia.",
+                "es": "Gracias. Adiós."
+              },
+              {
+                "speaker": "Kasjer",
+                "pl": "Do widzenia.",
+                "es": "Adiós."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-chleb",
+          "vocab-mleko",
+          "vocab-woda",
+          "vocab-ser",
+          "vocab-sklep",
+          "vocab-kasa",
+          "vocab-karta"
+        ],
+        "exerciseItemIds": [
+          "ex-supermercado-1",
+          "ex-supermercado-2",
+          "ex-supermercado-3"
+        ]
+      },
+      "level": "A1",
+      "category": "Supermercado",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-autobus",
+      "type": "word",
+      "pl": "autobus",
+      "es": "autobús",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "autobusy"
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-tramwaj",
+      "type": "word",
+      "pl": "tramwaj",
+      "es": "tranvía",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "tramwaje"
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-bilet",
+      "type": "word",
+      "pl": "bilet",
+      "es": "billete",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "bilety"
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-przystanek",
+      "type": "word",
+      "pl": "przystanek",
+      "es": "parada",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "przystanki"
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-centrum",
+      "type": "word",
+      "pl": "centrum",
+      "es": "centro",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "neutro"
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-transporte-1",
+      "type": "exercise",
+      "pl": "Traducir: ¿Dónde está la parada?",
+      "data": {
+        "kind": "translate",
+        "prompt": "¿Dónde está la parada?",
+        "answers": [
+          "Gdzie jest przystanek?"
+        ]
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-transporte-2",
+      "type": "exercise",
+      "pl": "Ordenar: Jeden bilet, proszę.",
+      "data": {
+        "kind": "order",
+        "prompt": "Jeden bilet, proszę.",
+        "answers": [
+          "Jeden bilet, proszę."
+        ],
+        "words": [
+          "proszę.",
+          "Jeden",
+          "bilet,"
+        ]
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-transporte",
+      "type": "situation",
+      "pl": "Transport publiczny",
+      "examples": [
+        {
+          "pl": "Mam bilet.",
+          "es": "Tengo un billete."
+        }
+      ],
+      "data": {
+        "title_es": "Transporte público",
+        "context": "Viajas en autobús o tranvía en una ciudad polaca. Necesitas preguntar por una parada, comprar un billete y saber dónde bajarte.",
+        "phrases": [
+          {
+            "pl": "Gdzie jest przystanek?",
+            "es": "¿Dónde está la parada?"
+          },
+          {
+            "pl": "Jeden bilet, proszę.",
+            "es": "Un billete, por favor."
+          },
+          {
+            "pl": "Czy ten autobus jedzie do centrum?",
+            "es": "¿Este autobús va al centro?"
+          },
+          {
+            "pl": "Jaki to przystanek?",
+            "es": "¿Qué parada es esta?"
+          },
+          {
+            "pl": "Wysiadam na następnym przystanku.",
+            "es": "Me bajo en la próxima parada."
+          },
+          {
+            "pl": "Przepraszam, czy to wolne miejsce?",
+            "es": "Perdone, ¿está libre este asiento?"
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Na przystanku",
+            "lines": [
+              {
+                "speaker": "Pasażer",
+                "pl": "Przepraszam, czy ten autobus jedzie do centrum?",
+                "es": "Perdone, ¿este autobús va al centro?"
+              },
+              {
+                "speaker": "Kierowca",
+                "pl": "Tak, jedzie.",
+                "es": "Sí, va."
+              },
+              {
+                "speaker": "Pasażer",
+                "pl": "Gdzie kupię bilet?",
+                "es": "¿Dónde compro un billete?"
+              },
+              {
+                "speaker": "Kierowca",
+                "pl": "Bilety są w automacie.",
+                "es": "Los billetes están en la máquina."
+              },
+              {
+                "speaker": "Pasażer",
+                "pl": "Dziękuję.",
+                "es": "Gracias."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-autobus",
+          "vocab-tramwaj",
+          "vocab-bilet",
+          "vocab-przystanek",
+          "vocab-centrum"
+        ],
+        "exerciseItemIds": [
+          "ex-transporte-1",
+          "ex-transporte-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Transporte público",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-pociag",
+      "type": "word",
+      "pl": "pociąg",
+      "es": "tren",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "pociągi"
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-peron",
+      "type": "word",
+      "pl": "peron",
+      "es": "andén",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "perony"
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-dworzec",
+      "type": "word",
+      "pl": "dworzec",
+      "es": "estación",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "dworce"
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-godzina",
+      "type": "word",
+      "pl": "godzina",
+      "es": "hora",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "godziny"
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-estacion-1",
+      "type": "exercise",
+      "pl": "Traducir: ¿De qué andén?",
+      "data": {
+        "kind": "translate",
+        "prompt": "¿De qué andén?",
+        "answers": [
+          "Z którego peronu?"
+        ]
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-estacion-2",
+      "type": "exercise",
+      "pl": "Ordenar: O której odjeżdża pociąg?",
+      "data": {
+        "kind": "order",
+        "prompt": "O której odjeżdża pociąg?",
+        "answers": [
+          "O której odjeżdża pociąg?"
+        ],
+        "words": [
+          "pociąg?",
+          "O",
+          "której",
+          "odjeżdża"
+        ]
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-estacion",
+      "type": "situation",
+      "pl": "Dworzec kolejowy",
+      "examples": [
+        {
+          "pl": "Pociąg jedzie do Warszawy.",
+          "es": "El tren va a Varsovia."
+        }
+      ],
+      "data": {
+        "title_es": "Estación de tren",
+        "context": "Estás en una estación de tren. Quieres comprar un billete, saber a qué hora sale tu tren y de qué andén.",
+        "phrases": [
+          {
+            "pl": "Jeden bilet do Krakowa, proszę.",
+            "es": "Un billete a Cracovia, por favor."
+          },
+          {
+            "pl": "O której odjeżdża pociąg?",
+            "es": "¿A qué hora sale el tren?"
+          },
+          {
+            "pl": "Z którego peronu?",
+            "es": "¿De qué andén?"
+          },
+          {
+            "pl": "Gdzie jest kasa biletowa?",
+            "es": "¿Dónde está la taquilla?"
+          },
+          {
+            "pl": "Czy pociąg jest opóźniony?",
+            "es": "¿El tren lleva retraso?"
+          },
+          {
+            "pl": "Poproszę bilet w obie strony.",
+            "es": "Quisiera un billete de ida y vuelta."
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "W kasie",
+            "lines": [
+              {
+                "speaker": "Podróżny",
+                "pl": "Dzień dobry. Jeden bilet do Krakowa, proszę.",
+                "es": "Buenos días. Un billete a Cracovia, por favor."
+              },
+              {
+                "speaker": "Kasjer",
+                "pl": "Na którą godzinę?",
+                "es": "¿Para qué hora?"
+              },
+              {
+                "speaker": "Podróżny",
+                "pl": "Na dziesiątą.",
+                "es": "Para las diez."
+              },
+              {
+                "speaker": "Kasjer",
+                "pl": "Pociąg odjeżdża o dziesiątej z peronu trzeciego.",
+                "es": "El tren sale a las diez del andén tres."
+              },
+              {
+                "speaker": "Podróżny",
+                "pl": "Dziękuję.",
+                "es": "Gracias."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-pociag",
+          "vocab-peron",
+          "vocab-dworzec",
+          "vocab-godzina",
+          "vocab-bilet",
+          "vocab-kasa"
+        ],
+        "exerciseItemIds": [
+          "ex-estacion-1",
+          "ex-estacion-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Estación de tren",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-zupa",
+      "type": "word",
+      "pl": "zupa",
+      "es": "sopa",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "zupy"
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-kawa",
+      "type": "word",
+      "pl": "kawa",
+      "es": "café",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "kawy"
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-herbata",
+      "type": "word",
+      "pl": "herbata",
+      "es": "té",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "herbaty"
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-rachunek",
+      "type": "word",
+      "pl": "rachunek",
+      "es": "cuenta (restaurante)",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "rachunki"
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-stolik",
+      "type": "word",
+      "pl": "stolik",
+      "es": "mesa (pequeña)",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "stoliki"
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-menu",
+      "type": "word",
+      "pl": "menu",
+      "es": "carta, menú",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "neutro"
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-restaurante-1",
+      "type": "exercise",
+      "pl": "Traducir: La cuenta, por favor.",
+      "data": {
+        "kind": "translate",
+        "prompt": "La cuenta, por favor.",
+        "answers": [
+          "Poproszę rachunek."
+        ]
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-restaurante-2",
+      "type": "exercise",
+      "pl": "Ordenar: Poproszę kawę i wodę.",
+      "data": {
+        "kind": "order",
+        "prompt": "Poproszę kawę i wodę.",
+        "answers": [
+          "Poproszę kawę i wodę."
+        ],
+        "words": [
+          "wodę.",
+          "Poproszę",
+          "i",
+          "kawę"
+        ]
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-restaurante",
+      "type": "situation",
+      "pl": "W restauracji",
+      "examples": [
+        {
+          "pl": "Poproszę herbatę.",
+          "es": "Quisiera un té."
+        }
+      ],
+      "data": {
+        "title_es": "En el restaurante",
+        "context": "Estás en un restaurante o café. Quieres pedir una mesa, pedir comida y bebida, y pagar.",
+        "phrases": [
+          {
+            "pl": "Stolik dla dwóch osób, proszę.",
+            "es": "Una mesa para dos personas, por favor."
+          },
+          {
+            "pl": "Poproszę menu.",
+            "es": "La carta, por favor."
+          },
+          {
+            "pl": "Poproszę zupę.",
+            "es": "Quisiera una sopa."
+          },
+          {
+            "pl": "Poproszę kawę i wodę.",
+            "es": "Quisiera un café y agua."
+          },
+          {
+            "pl": "Smacznego!",
+            "es": "¡Buen provecho!"
+          },
+          {
+            "pl": "Poproszę rachunek.",
+            "es": "La cuenta, por favor."
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Zamawiamy",
+            "lines": [
+              {
+                "speaker": "Kelner",
+                "pl": "Dzień dobry. Co podać?",
+                "es": "Buenos días. ¿Qué le sirvo?"
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Poproszę zupę i wodę.",
+                "es": "Quisiera una sopa y agua."
+              },
+              {
+                "speaker": "Kelner",
+                "pl": "Proszę bardzo. Smacznego!",
+                "es": "Aquí tiene. ¡Buen provecho!"
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Dziękuję. Poproszę rachunek.",
+                "es": "Gracias. La cuenta, por favor."
+              },
+              {
+                "speaker": "Kelner",
+                "pl": "Już przynoszę.",
+                "es": "Ya la traigo."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-zupa",
+          "vocab-kawa",
+          "vocab-herbata",
+          "vocab-rachunek",
+          "vocab-stolik",
+          "vocab-menu",
+          "vocab-woda"
+        ],
+        "exerciseItemIds": [
+          "ex-restaurante-1",
+          "ex-restaurante-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Restaurante",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-apteka",
+      "type": "word",
+      "pl": "apteka",
+      "es": "farmacia",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "apteki"
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-lek",
+      "type": "word",
+      "pl": "lek",
+      "es": "medicamento",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "leki"
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-tabletka",
+      "type": "word",
+      "pl": "tabletka",
+      "es": "pastilla",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "tabletki"
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-recepta",
+      "type": "word",
+      "pl": "recepta",
+      "es": "receta médica",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "recepty"
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-bol",
+      "type": "word",
+      "pl": "ból",
+      "es": "dolor",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "bóle"
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-kaszel",
+      "type": "word",
+      "pl": "kaszel",
+      "es": "tos",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino"
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-farmacia-1",
+      "type": "exercise",
+      "pl": "Traducir: Me duele la cabeza.",
+      "data": {
+        "kind": "translate",
+        "prompt": "Me duele la cabeza.",
+        "answers": [
+          "Mam ból głowy."
+        ]
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-farmacia-2",
+      "type": "exercise",
+      "pl": "Ordenar: Ile razy dziennie?",
+      "data": {
+        "kind": "order",
+        "prompt": "Ile razy dziennie?",
+        "answers": [
+          "Ile razy dziennie?"
+        ],
+        "words": [
+          "dziennie?",
+          "Ile",
+          "razy"
+        ]
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-farmacia",
+      "type": "situation",
+      "pl": "W aptece",
+      "examples": [
+        {
+          "pl": "Mam gorączkę.",
+          "es": "Tengo fiebre."
+        }
+      ],
+      "data": {
+        "title_es": "En la farmacia",
+        "context": "Estás en una farmacia. Quieres explicar un síntoma sencillo y pedir un medicamento.",
+        "phrases": [
+          {
+            "pl": "Mam ból głowy.",
+            "es": "Me duele la cabeza."
+          },
+          {
+            "pl": "Mam kaszel.",
+            "es": "Tengo tos."
+          },
+          {
+            "pl": "Poproszę tabletki na ból głowy.",
+            "es": "Quisiera pastillas para el dolor de cabeza."
+          },
+          {
+            "pl": "Czy to jest na receptę?",
+            "es": "¿Es con receta?"
+          },
+          {
+            "pl": "Ile razy dziennie?",
+            "es": "¿Cuántas veces al día?"
+          },
+          {
+            "pl": "Potrzebuję leku na kaszel.",
+            "es": "Necesito un medicamento para la tos."
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "W aptece",
+            "lines": [
+              {
+                "speaker": "Klient",
+                "pl": "Dzień dobry. Mam kaszel.",
+                "es": "Buenos días. Tengo tos."
+              },
+              {
+                "speaker": "Farmaceuta",
+                "pl": "Proszę bardzo. Ten lek jest na kaszel.",
+                "es": "Aquí tiene. Este medicamento es para la tos."
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Ile razy dziennie?",
+                "es": "¿Cuántas veces al día?"
+              },
+              {
+                "speaker": "Farmaceuta",
+                "pl": "Trzy razy dziennie.",
+                "es": "Tres veces al día."
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Dziękuję.",
+                "es": "Gracias."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-apteka",
+          "vocab-lek",
+          "vocab-tabletka",
+          "vocab-recepta",
+          "vocab-bol",
+          "vocab-kaszel"
+        ],
+        "exerciseItemIds": [
+          "ex-farmacia-1",
+          "ex-farmacia-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Farmacia",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-mieszkanie",
+      "type": "word",
+      "pl": "mieszkanie",
+      "es": "piso, apartamento",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "neutro",
+        "plural": "mieszkania"
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-pokoj",
+      "type": "word",
+      "pl": "pokój",
+      "es": "habitación",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "pokoje"
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-kuchnia",
+      "type": "word",
+      "pl": "kuchnia",
+      "es": "cocina",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "kuchnie"
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-lazienka",
+      "type": "word",
+      "pl": "łazienka",
+      "es": "baño",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino",
+        "plural": "łazienki"
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-czynsz",
+      "type": "word",
+      "pl": "czynsz",
+      "es": "alquiler, cuota mensual",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "czynsze"
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-klucz",
+      "type": "word",
+      "pl": "klucz",
+      "es": "llave",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "klucze"
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-alquiler-1",
+      "type": "exercise",
+      "pl": "Traducir: ¿Cuánto cuesta el alquiler?",
+      "data": {
+        "kind": "translate",
+        "prompt": "¿Cuánto cuesta el alquiler?",
+        "answers": [
+          "Ile kosztuje wynajem?"
+        ]
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-alquiler-2",
+      "type": "exercise",
+      "pl": "Ordenar: Szukam mieszkania do wynajęcia.",
+      "data": {
+        "kind": "order",
+        "prompt": "Szukam mieszkania do wynajęcia.",
+        "answers": [
+          "Szukam mieszkania do wynajęcia."
+        ],
+        "words": [
+          "mieszkania",
+          "do",
+          "Szukam",
+          "wynajęcia."
+        ]
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-alquiler",
+      "type": "situation",
+      "pl": "Wynajem mieszkania",
+      "examples": [
+        {
+          "pl": "Mieszkanie ma dwa pokoje.",
+          "es": "El piso tiene dos habitaciones."
+        }
+      ],
+      "data": {
+        "title_es": "Alquiler de vivienda",
+        "context": "Buscas un piso para alquilar. Quieres preguntar por el precio, si está amueblado y cuándo puedes verlo.",
+        "phrases": [
+          {
+            "pl": "Szukam mieszkania do wynajęcia.",
+            "es": "Busco un piso en alquiler."
+          },
+          {
+            "pl": "Ile kosztuje wynajem?",
+            "es": "¿Cuánto cuesta el alquiler?"
+          },
+          {
+            "pl": "Czy mieszkanie jest umeblowane?",
+            "es": "¿El piso está amueblado?"
+          },
+          {
+            "pl": "Kiedy mogę obejrzeć mieszkanie?",
+            "es": "¿Cuándo puedo ver el piso?"
+          },
+          {
+            "pl": "Czy rachunki są wliczone w cenę?",
+            "es": "¿Las facturas están incluidas en el precio?"
+          },
+          {
+            "pl": "Ile pokoi ma mieszkanie?",
+            "es": "¿Cuántas habitaciones tiene el piso?"
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Telefon w sprawie mieszkania",
+            "lines": [
+              {
+                "speaker": "Klient",
+                "pl": "Dzień dobry. Szukam mieszkania do wynajęcia.",
+                "es": "Buenos días. Busco un piso en alquiler."
+              },
+              {
+                "speaker": "Właściciel",
+                "pl": "Dzień dobry. Mam mieszkanie w centrum.",
+                "es": "Buenos días. Tengo un piso en el centro."
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Ile kosztuje wynajem?",
+                "es": "¿Cuánto cuesta el alquiler?"
+              },
+              {
+                "speaker": "Właściciel",
+                "pl": "Dwa tysiące złotych miesięcznie.",
+                "es": "Dos mil eslotis al mes."
+              },
+              {
+                "speaker": "Klient",
+                "pl": "Kiedy mogę obejrzeć mieszkanie?",
+                "es": "¿Cuándo puedo ver el piso?"
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-mieszkanie",
+          "vocab-pokoj",
+          "vocab-kuchnia",
+          "vocab-lazienka",
+          "vocab-czynsz",
+          "vocab-klucz"
+        ],
+        "exerciseItemIds": [
+          "ex-alquiler-1",
+          "ex-alquiler-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Alquiler de vivienda",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-sasiad",
+      "type": "word",
+      "pl": "sąsiad",
+      "es": "vecino",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "sąsiedzi"
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-halas",
+      "type": "word",
+      "pl": "hałas",
+      "es": "ruido",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "hałasy"
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-dom",
+      "type": "word",
+      "pl": "dom",
+      "es": "casa, edificio",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "domy"
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-pomoc",
+      "type": "word",
+      "pl": "pomoc",
+      "es": "ayuda",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "femenino"
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-drzwi",
+      "type": "word",
+      "pl": "drzwi",
+      "es": "puerta",
+      "data": {
+        "partOfSpeech": "sustantivo (solo plural)"
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-vecinos-1",
+      "type": "exercise",
+      "pl": "Traducir: Disculpe el ruido.",
+      "data": {
+        "kind": "translate",
+        "prompt": "Disculpe el ruido.",
+        "answers": [
+          "Przepraszam za hałas."
+        ]
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-vecinos-2",
+      "type": "exercise",
+      "pl": "Ordenar: Dzień dobry! Mieszkam obok.",
+      "data": {
+        "kind": "order",
+        "prompt": "Dzień dobry! Mieszkam obok.",
+        "answers": [
+          "Dzień dobry! Mieszkam obok."
+        ],
+        "words": [
+          "obok.",
+          "Dzień",
+          "Mieszkam",
+          "dobry!"
+        ]
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-vecinos",
+      "type": "situation",
+      "pl": "Rozmowa z sąsiadami",
+      "examples": [
+        {
+          "pl": "Mój sąsiad jest miły.",
+          "es": "Mi vecino es amable."
+        }
+      ],
+      "data": {
+        "title_es": "Conversación con los vecinos",
+        "context": "Te cruzas con un vecino en la escalera o necesitas pedir algo con amabilidad.",
+        "phrases": [
+          {
+            "pl": "Dzień dobry! Mieszkam obok.",
+            "es": "¡Buenos días! Vivo al lado."
+          },
+          {
+            "pl": "Miło mi.",
+            "es": "Encantado."
+          },
+          {
+            "pl": "Przepraszam za hałas.",
+            "es": "Disculpe el ruido."
+          },
+          {
+            "pl": "Czy mogę prosić o pomoc?",
+            "es": "¿Puedo pedir ayuda?"
+          },
+          {
+            "pl": "Do widzenia, miłego dnia!",
+            "es": "¡Adiós, que tenga un buen día!"
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Na klatce schodowej",
+            "lines": [
+              {
+                "speaker": "Sąsiad",
+                "pl": "Dzień dobry!",
+                "es": "¡Buenos días!"
+              },
+              {
+                "speaker": "Ja",
+                "pl": "Dzień dobry! Mieszkam obok.",
+                "es": "¡Buenos días! Vivo al lado."
+              },
+              {
+                "speaker": "Sąsiad",
+                "pl": "Miło mi.",
+                "es": "Encantado."
+              },
+              {
+                "speaker": "Ja",
+                "pl": "Miło mi. Przepraszam za hałas.",
+                "es": "Encantado. Disculpe el ruido."
+              },
+              {
+                "speaker": "Sąsiad",
+                "pl": "Nic nie szkodzi.",
+                "es": "No pasa nada."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-sasiad",
+          "vocab-halas",
+          "vocab-dom",
+          "vocab-pomoc",
+          "vocab-drzwi"
+        ],
+        "exerciseItemIds": [
+          "ex-vecinos-1",
+          "ex-vecinos-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Conversaciones con vecinos",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-imie",
+      "type": "word",
+      "pl": "imię",
+      "es": "nombre (de pila)",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "neutro",
+        "plural": "imiona"
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-kraj",
+      "type": "word",
+      "pl": "kraj",
+      "es": "país",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "kraje"
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-jezyk",
+      "type": "word",
+      "pl": "język",
+      "es": "idioma, lengua",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "języki"
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-presentaciones-1",
+      "type": "exercise",
+      "pl": "Traducir: No entiendo.",
+      "data": {
+        "kind": "translate",
+        "prompt": "No entiendo.",
+        "answers": [
+          "Nie rozumiem."
+        ]
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-presentaciones-2",
+      "type": "exercise",
+      "pl": "Traducir: Hablo un poco de polaco.",
+      "data": {
+        "kind": "translate",
+        "prompt": "Hablo un poco de polaco.",
+        "answers": [
+          "Mówię trochę po polsku."
+        ]
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-presentaciones-3",
+      "type": "exercise",
+      "pl": "Ordenar: Proszę mówić wolniej.",
+      "data": {
+        "kind": "order",
+        "prompt": "Proszę mówić wolniej.",
+        "answers": [
+          "Proszę mówić wolniej."
+        ],
+        "words": [
+          "mówić",
+          "wolniej.",
+          "Proszę"
+        ]
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-presentaciones",
+      "type": "situation",
+      "pl": "Przedstawianie się",
+      "examples": [
+        {
+          "pl": "Mam na imię Ola.",
+          "es": "Me llamo Ola."
+        }
+      ],
+      "data": {
+        "title_es": "Presentarse",
+        "context": "Conoces a alguien nuevo. Quieres decir tu nombre, de dónde eres y que estás aprendiendo polaco.",
+        "phrases": [
+          {
+            "pl": "Cześć, mam na imię …",
+            "es": "Hola, me llamo …"
+          },
+          {
+            "pl": "Jestem z …",
+            "es": "Soy de …"
+          },
+          {
+            "pl": "Miło mi cię poznać.",
+            "es": "Encantado de conocerte."
+          },
+          {
+            "pl": "Uczę się polskiego.",
+            "es": "Estoy aprendiendo polaco."
+          },
+          {
+            "pl": "Mówię trochę po polsku.",
+            "es": "Hablo un poco de polaco."
+          },
+          {
+            "pl": "Nie rozumiem.",
+            "es": "No entiendo."
+          },
+          {
+            "pl": "Proszę mówić wolniej.",
+            "es": "Hable más despacio, por favor."
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Pierwsze spotkanie",
+            "lines": [
+              {
+                "speaker": "Ola",
+                "pl": "Cześć! Jak masz na imię?",
+                "es": "¡Hola! ¿Cómo te llamas?"
+              },
+              {
+                "speaker": "Marek",
+                "pl": "Mam na imię Marek. A ty?",
+                "es": "Me llamo Marek. ¿Y tú?"
+              },
+              {
+                "speaker": "Ola",
+                "pl": "Mam na imię Ola. Miło mi cię poznać.",
+                "es": "Me llamo Ola. Encantada de conocerte."
+              },
+              {
+                "speaker": "Marek",
+                "pl": "Mnie też miło.",
+                "es": "A mí también."
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-imie",
+          "vocab-kraj",
+          "vocab-jezyk"
+        ],
+        "exerciseItemIds": [
+          "ex-presentaciones-1",
+          "ex-presentaciones-2",
+          "ex-presentaciones-3"
+        ]
+      },
+      "level": "A1",
+      "category": "Presentaciones personales",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-dzien",
+      "type": "word",
+      "pl": "dzień",
+      "es": "día",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "dni"
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-wieczor",
+      "type": "word",
+      "pl": "wieczór",
+      "es": "tarde, noche",
+      "data": {
+        "partOfSpeech": "sustantivo",
+        "gender": "masculino",
+        "plural": "wieczory"
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-tak",
+      "type": "word",
+      "pl": "tak",
+      "es": "sí",
+      "data": {
+        "partOfSpeech": "partícula"
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-nie",
+      "type": "word",
+      "pl": "nie",
+      "es": "no",
+      "data": {
+        "partOfSpeech": "partícula"
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "vocab-prosze",
+      "type": "word",
+      "pl": "proszę",
+      "es": "por favor; de nada; aquí tiene",
+      "data": {
+        "partOfSpeech": "partícula"
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-cotidiano-1",
+      "type": "exercise",
+      "pl": "Traducir: ¿Cómo estás?",
+      "data": {
+        "kind": "translate",
+        "prompt": "¿Cómo estás?",
+        "answers": [
+          "Jak się masz?"
+        ]
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "ex-cotidiano-2",
+      "type": "exercise",
+      "pl": "Ordenar: Dobrze, dziękuję. A ty?",
+      "data": {
+        "kind": "order",
+        "prompt": "Dobrze, dziękuję. A ty?",
+        "answers": [
+          "Dobrze, dziękuję. A ty?"
+        ],
+        "words": [
+          "A",
+          "ty?",
+          "dziękuję.",
+          "Dobrze,"
+        ]
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    },
+    {
+      "id": "sit-cotidiano",
+      "type": "situation",
+      "pl": "Rozmowy na co dzień",
+      "examples": [
+        {
+          "pl": "Dziękuję, wszystko dobrze.",
+          "es": "Gracias, todo bien."
+        }
+      ],
+      "data": {
+        "title_es": "Conversaciones cotidianas",
+        "context": "Saludos y cortesía básicos para cualquier momento del día.",
+        "phrases": [
+          {
+            "pl": "Dzień dobry.",
+            "es": "Buenos días / buenas tardes."
+          },
+          {
+            "pl": "Dobry wieczór.",
+            "es": "Buenas noches (al saludar)."
+          },
+          {
+            "pl": "Cześć.",
+            "es": "Hola (informal)."
+          },
+          {
+            "pl": "Do widzenia.",
+            "es": "Adiós."
+          },
+          {
+            "pl": "Jak się masz?",
+            "es": "¿Cómo estás?"
+          },
+          {
+            "pl": "Dobrze, dziękuję. A ty?",
+            "es": "Bien, gracias. ¿Y tú?"
+          },
+          {
+            "pl": "Dziękuję bardzo.",
+            "es": "Muchas gracias."
+          },
+          {
+            "pl": "Przepraszam.",
+            "es": "Perdón / disculpe."
+          }
+        ],
+        "dialogues": [
+          {
+            "title": "Spotkanie",
+            "lines": [
+              {
+                "speaker": "Anna",
+                "pl": "Cześć! Jak się masz?",
+                "es": "¡Hola! ¿Cómo estás?"
+              },
+              {
+                "speaker": "Piotr",
+                "pl": "Dobrze, dziękuję. A ty?",
+                "es": "Bien, gracias. ¿Y tú?"
+              },
+              {
+                "speaker": "Anna",
+                "pl": "Też dobrze. Dziękuję.",
+                "es": "También bien. Gracias."
+              },
+              {
+                "speaker": "Piotr",
+                "pl": "Do zobaczenia!",
+                "es": "¡Hasta pronto!"
+              },
+              {
+                "speaker": "Anna",
+                "pl": "Cześć!",
+                "es": "¡Chao!"
+              }
+            ]
+          }
+        ],
+        "relatedItemIds": [
+          "vocab-dzien",
+          "vocab-wieczor",
+          "vocab-tak",
+          "vocab-nie",
+          "vocab-prosze"
+        ],
+        "exerciseItemIds": [
+          "ex-cotidiano-1",
+          "ex-cotidiano-2"
+        ]
+      },
+      "level": "A1",
+      "category": "Conversaciones cotidianas",
+      "source": "polskilab",
+      "tags": [
+        "supervivencia",
+        "borrador-sin-revisar"
+      ]
+    }
+  ]
+}

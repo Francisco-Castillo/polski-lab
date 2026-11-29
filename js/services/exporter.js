@@ -58,12 +58,32 @@ export async function exportProgress(db, { now = new Date() } = {}) {
   });
 }
 
+/** Diario personal (complemento: se puede importar en cualquier biblioteca; nunca sobrescribe entradas). */
+export async function exportJournal(db, { now = new Date() } = {}) {
+  const journal = (await db.getAll('journal')).sort((a, b) => a.date.localeCompare(b.date));
+  return finalize({ ...header('partial', now), items: [], journal });
+}
+
+/** Diario en Markdown legible (solo lectura, p. ej. para compartirlo con un profesor o con ChatGPT). */
+export async function exportJournalMarkdown(db, { now = new Date() } = {}) {
+  const entries = (await db.getAll('journal')).sort((a, b) => a.date.localeCompare(b.date));
+  const lines = ['# Polski Lab — Diario', '', `Exportado: ${new Date(now).toISOString().slice(0, 10)}`, ''];
+  for (const e of entries) {
+    lines.push(`## ${e.date}`, '', '**Original**', '', ...e.original.split('\n').map((l) => `> ${l}`), '');
+    if (e.corrected) lines.push('**Versión corregida**', '', ...e.corrected.split('\n').map((l) => `> ${l}`), '');
+    for (const x of e.explanations ?? []) lines.push(`- ${x.text}`);
+    if (e.explanations?.length) lines.push('');
+    lines.push(`<!-- id: ${e.id} -->`, '');
+  }
+  return lines.join('\n');
+}
+
 /** Backup completo: todo lo necesario para restaurar el estado en otro dispositivo. */
 export async function exportBackup(db, { settings = {}, now = new Date() } = {}) {
-  const [items, reviews, mistakes, sessions] = await Promise.all(
-    ['items', 'reviews', 'mistakes', 'sessions'].map((s) => db.getAll(s)),
+  const [items, reviews, mistakes, sessions, journal, changes] = await Promise.all(
+    ['items', 'reviews', 'mistakes', 'sessions', 'journal', 'changes'].map((s) => db.getAll(s)),
   );
-  return finalize({ ...header('backup', now), items, reviews, mistakes, sessions, settings });
+  return finalize({ ...header('backup', now), items, reviews, mistakes, sessions, journal, changes, settings });
 }
 
 export const serialize = (envelope) => JSON.stringify(envelope, null, 2);

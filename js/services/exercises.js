@@ -94,6 +94,86 @@ export function fromExerciseItem(item, rng = Math.random) {
   return ex;
 }
 
+// --- Transformaciones (traductor inverso contextual) ---------------------------
+// Solo se generan a partir de datos que la propia biblioteca documenta (tablas de conjugación y
+// plurales): nunca se aplican reglas morfológicas generales. Las transformaciones que necesitan más
+// (género, pregunta, adaptar a otra situación) existen como ejercicios documentados (type "exercise",
+// categoría «transformaciones»).
+
+// Pronombres que se aceptan escritos delante de la forma verbal.
+const PRONOUN_WORDS = { ja: ['ja'], ty: ['ty'], on_ona_ono: ['on', 'ona', 'ono'], my: ['my'], wy: ['wy'], oni_one: ['oni', 'one'] };
+const TENSE_NAMES = { present: 'presente', past: 'pasado', future: 'futuro' };
+const tenseName = (t) => TENSE_NAMES[t] ?? t;
+
+/** Formas válidas: la forma sola o precedida de cualquiera de los pronombres de esa persona. */
+function formAnswers(person, formText) {
+  const forms = splitAlternatives(formText);
+  return [...forms, ...(PRONOUN_WORDS[person] ?? []).flatMap((p) => forms.map((f) => `${p} ${f}`))];
+}
+
+/** "Cambia a «ty»: Ja mam" → masz. Necesita un tiempo con al menos dos personas distintas. */
+export function pronounChangeExercise(item, rng = Math.random) {
+  const conj = item.data?.conjugation;
+  if (!conj) return null;
+  const tenses = Object.keys(conj).filter((t) => Object.keys(conj[t]).filter((p) => PRONOUNS[p] && conj[t][p]).length >= 2);
+  if (!tenses.length) return null;
+  const tense = pick(tenses, rng);
+  const persons = Object.keys(conj[tense]).filter((p) => PRONOUNS[p] && conj[tense][p]);
+  const from = pick(persons, rng);
+  const targets = persons.filter((p) => p !== from && conj[tense][p] !== conj[tense][from]);
+  if (!targets.length) return null;
+  const to = pick(targets, rng);
+  return {
+    kind: 'fill', transform: 'pronoun', itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
+    prompt: `Cambia a «${PRONOUNS[to]}»: ${PRONOUNS[from]} ${splitAlternatives(conj[tense][from])[0]}`,
+    hint: `${item.es ?? ''} (${item.data.infinitive ?? item.pl}) · ${tenseName(tense)}`.trim(),
+    answers: formAnswers(to, conj[tense][to]),
+  };
+}
+
+/** "Cambia a pasado: Ja mam" → miałem/miałam. Necesita dos tiempos con la misma persona. */
+export function tenseChangeExercise(item, rng = Math.random) {
+  const conj = item.data?.conjugation;
+  const tenses = conj ? Object.keys(conj) : [];
+  if (tenses.length < 2) return null;
+  const options = [];
+  for (const a of tenses) for (const b of tenses) {
+    if (a === b) continue;
+    for (const p of Object.keys(conj[a])) if (PRONOUNS[p] && conj[a][p] && conj[b][p] && conj[a][p] !== conj[b][p]) options.push({ a, b, p });
+  }
+  if (!options.length) return null;
+  const { a, b, p } = pick(options, rng);
+  return {
+    kind: 'fill', transform: 'tense', itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
+    prompt: `Cambia a ${tenseName(b)}: ${PRONOUNS[p]} ${splitAlternatives(conj[a][p])[0]}`,
+    hint: `${item.es ?? ''} (${item.data.infinitive ?? item.pl}) · ${PRONOUNS[p]}`.trim(),
+    answers: formAnswers(p, conj[b][p]),
+  };
+}
+
+/** Singular ↔ plural de una palabra que documenta su plural (`data.plural`). */
+export function numberChangeExercise(item, rng = Math.random) {
+  const plural = item.data?.plural?.trim();
+  if (item.type !== 'word' || !plural || !item.pl) return null;
+  const toPlural = rng() < 0.5;
+  return {
+    kind: 'fill', transform: 'number', itemId: item.id, lang: 'pl', defaultCategory: 'numero',
+    prompt: toPlural ? `Plural de «${item.pl}»` : `Singular de «${splitAlternatives(plural)[0]}»`,
+    hint: item.es,
+    answers: toPlural ? splitAlternatives(plural) : [item.pl],
+  };
+}
+
+/** Una transformación posible para el elemento (o null si sus datos no permiten ninguna). */
+export function transformExercise(item, rng = Math.random) {
+  const makers = item.type === 'verb' ? [pronounChangeExercise, tenseChangeExercise] : item.type === 'word' ? [numberChangeExercise] : [];
+  for (const make of shuffle(makers, rng)) {
+    const e = make(item, rng);
+    if (e) return e;
+  }
+  return null;
+}
+
 /** Ejercicio de práctica variado para un elemento (palabra, frase o verbo). */
 export function exerciseForItem(item, rng = Math.random) {
   if (item.type === 'exercise') return fromExerciseItem(item, rng);

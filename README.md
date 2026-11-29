@@ -3,7 +3,7 @@
 Laboratorio personal para consolidar el aprendizaje del polaco. PWA en HTML, CSS y JavaScript vanilla; todos los datos viven en el dispositivo (IndexedDB) y se pueden exportar y restaurar. Reglas del proyecto: [CLAUDE.md](CLAUDE.md).
 
 ## Qué incluye
-Biblioteca (vocabulario, frases, verbos, gramática, ejercicios, apuntes, situaciones) · sesión de estudio de 10–15 min interrumpible · repetición espaciada · entrenador de errores · constructor de frases · pronunciación · progreso · importación/exportación JSON, CSV y Markdown · backup y restauración · modo claro/oscuro · funciona sin conexión.
+Biblioteca (vocabulario, frases, verbos, gramática, ejercicios, apuntes, situaciones) · bandeja de entrada · búsqueda global · historial de cambios · sesión de estudio de 10–15 min interrumpible · repetición espaciada · entrenador de errores con temas débiles y errores superados · dominio por elemento · transformar frases · diario en polaco · modo supervivencia · mapa de conocimientos · objetivos semanales · informe para ChatGPT · constructor de frases · pronunciación con velocidades y entrenamiento de sonidos · progreso · importación/exportación JSON, CSV y Markdown · backup y restauración · modo claro/oscuro · funciona sin conexión.
 
 ## Ejecutar
 No hay build. Sirve la carpeta con cualquier servidor estático y abre la URL (el Service Worker requiere `localhost` o HTTPS):

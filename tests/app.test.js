@@ -68,7 +68,7 @@ test('index.html: manifest, icono de iOS, viewport y modo standalone', async () 
 test('el prompt de ChatGPT existe y contiene el esquema vigente', async () => {
   const md = await readText('docs/prompt-chatgpt.md');
   const prompt = md.split('<!-- PROMPT -->')[1]?.split('<!-- /PROMPT -->')[0] ?? '';
-  assert(prompt.includes('"format": "polski-lab"') && prompt.includes('"schemaVersion": 1'));
+  assert(prompt.includes('"format": "polski-lab"') && prompt.includes('"schemaVersion": 2'));
   for (const t of ['word', 'phrase', 'verb', 'grammar', 'exercise']) assert(prompt.includes(t), t);
 });
 
@@ -106,10 +106,12 @@ async function loadSw({ online = true, network = {} } = {}) {
     fetch: async (req, init) => { if (!online) throw new Error('offline'); return network[req.url] ?? new FakeResponse(`red:${req.url}`); },
     Request: FakeRequest, Response: FakeResponse, URL, Promise, setTimeout,
   };
-  runInNewContext(await readFile(url('sw.js'), 'utf8'), sandbox);
+  const swSource = await readFile(url('sw.js'), 'utf8');
+  const cacheName = `polski-lab-${swSource.match(/VERSION = '([^']+)'/)[1]}`; // sigue a VERSION de sw.js
+  runInNewContext(swSource, sandbox);
   const request = (path, mode) => new FakeRequest(path, { mode });
   const respond = async (req) => { let p; await handlers.fetch({ request: req, respondWith: (x) => { p = x; } }); return p; };
-  return { handlers, stores, fetched, request, respond, FakeResponse };
+  return { handlers, stores, fetched, request, respond, FakeResponse, cacheName };
 }
 
 test('sw: la instalación pide los archivos a la red (cache: reload), no a la caché HTTP', async () => {
@@ -124,7 +126,7 @@ test('sw: con conexión sirve SIEMPRE lo de la red y actualiza la copia (no se q
   const sw = await loadSw();
   const key = sw.request('js/app.js').url;
   const store = new Map([[key, new sw.FakeResponse('VIEJO')]]);
-  sw.stores.set('polski-lab-v4', store);
+  sw.stores.set(sw.cacheName, store);
   assertEqual((await sw.respond(sw.request('js/app.js'))).body, `red:${key}`);
   await new Promise((r) => setTimeout(r, 5));
   assertEqual(store.get(key).body, `red:${key}`, 'la copia local debe actualizarse:');
@@ -133,7 +135,7 @@ test('sw: con conexión sirve SIEMPRE lo de la red y actualiza la copia (no se q
 test('sw: sin conexión sirve la copia guardada y, para navegación, index.html', async () => {
   if (!isNode) throw new Skip('requiere Node (vm)');
   const sw = await loadSw({ online: false });
-  sw.stores.set('polski-lab-v4', new Map([
+  sw.stores.set(sw.cacheName, new Map([
     [sw.request('js/app.js').url, new sw.FakeResponse('COPIA')],
     [sw.request('index.html').url, new sw.FakeResponse('INDEX')],
   ]));

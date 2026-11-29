@@ -1,6 +1,6 @@
 {
   "format": "polski-lab",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "exportedAt": "2026-11-28T20:00:00Z",
   "exportKind": "backup",
   "source": "chatgpt",
@@ -12,12 +12,21 @@
       "es": "gato",
       "explanation": "Sustantivo masculino animado. Acusativo: kota.",
       "examples": [
-        { "pl": "To jest kot.", "es": "Este es un gato." },
-        { "pl": "Mam kota.", "es": "Tengo un gato." }
+        {
+          "pl": "To jest kot.",
+          "es": "Este es un gato."
+        },
+        {
+          "pl": "Mam kota.",
+          "es": "Tengo un gato."
+        }
       ],
       "category": "animales",
       "level": "A1",
-      "tags": ["animales", "casa"],
+      "tags": [
+        "animales",
+        "casa"
+      ],
       "source": "chatgpt",
       "createdAt": "2026-11-20T18:00:00Z",
       "updatedAt": "2026-11-20T18:00:00Z",
@@ -28,7 +37,8 @@
         "gender": "masculino",
         "plural": "koty",
         "pronunciation": "kot"
-      }
+      },
+      "favorite": true
     },
     {
       "id": "phrase-jak-sie-masz",
@@ -37,11 +47,17 @@
       "es": "¿Cómo estás?",
       "explanation": "Saludo informal. Formal: Jak się Pan/Pani ma?",
       "examples": [
-        { "pl": "Cześć! Jak się masz?", "es": "¡Hola! ¿Cómo estás?" }
+        {
+          "pl": "Cześć! Jak się masz?",
+          "es": "¡Hola! ¿Cómo estás?"
+        }
       ],
       "category": "saludos",
       "level": "A1",
-      "tags": ["conversación", "novia"],
+      "tags": [
+        "conversación",
+        "novia"
+      ],
       "source": "polychat",
       "status": "pending"
     },
@@ -51,11 +67,17 @@
       "pl": "mieć",
       "es": "tener",
       "examples": [
-        { "pl": "Mam rower.", "es": "Tengo una bicicleta." }
+        {
+          "pl": "Mam rower.",
+          "es": "Tengo una bicicleta."
+        }
       ],
       "category": "verbos básicos",
       "level": "A1",
-      "tags": ["verbos", "ciclismo"],
+      "tags": [
+        "verbos",
+        "ciclismo"
+      ],
       "source": "chatgpt",
       "status": "learning",
       "data": {
@@ -80,13 +102,24 @@
       "es": "Masculino, femenino y neutro",
       "explanation": "Regla práctica: la mayoría de los masculinos terminan en consonante (kot), los femeninos en -a (kawa) y los neutros en -o o -e (mleko). Hay excepciones.",
       "examples": [
-        { "pl": "kot", "es": "gato (masculino)" },
-        { "pl": "kawa", "es": "café (femenino)" },
-        { "pl": "mleko", "es": "leche (neutro)" }
+        {
+          "pl": "kot",
+          "es": "gato (masculino)"
+        },
+        {
+          "pl": "kawa",
+          "es": "café (femenino)"
+        },
+        {
+          "pl": "mleko",
+          "es": "leche (neutro)"
+        }
       ],
       "category": "gramática",
       "level": "A1",
-      "tags": ["género"],
+      "tags": [
+        "género"
+      ],
       "source": "chatgpt",
       "status": "pending"
     },
@@ -97,15 +130,27 @@
       "es": "Tengo un gato.",
       "category": "construcción de frases",
       "level": "A1",
-      "tags": ["mieć", "acusativo"],
+      "tags": [
+        "mieć",
+        "acusativo"
+      ],
       "source": "polskilab",
       "status": "pending",
       "data": {
         "kind": "build",
         "prompt": "Tengo un gato.",
-        "answers": ["Mam kota.", "Kota mam."],
-        "words": ["kota", "Mam"],
-        "targetItemIds": ["verb-miec", "vocab-kot"]
+        "answers": [
+          "Mam kota.",
+          "Kota mam."
+        ],
+        "words": [
+          "kota",
+          "Mam"
+        ],
+        "targetItemIds": [
+          "verb-miec",
+          "vocab-kot"
+        ]
       }
     },
     {
@@ -118,8 +163,12 @@
       "data": {
         "kind": "fill",
         "prompt": "Ty ___ kota. (mieć)",
-        "answers": ["masz"],
-        "targetItemIds": ["verb-miec"]
+        "answers": [
+          "masz"
+        ],
+        "targetItemIds": [
+          "verb-miec"
+        ]
       }
     }
   ],
@@ -133,8 +182,14 @@
       "lapses": 0,
       "lastReviewedAt": "2026-11-28T19:30:00Z",
       "history": [
-        { "at": "2026-11-26T19:00:00Z", "result": "good" },
-        { "at": "2026-11-28T19:30:00Z", "result": "good" }
+        {
+          "at": "2026-11-26T19:00:00Z",
+          "result": "good"
+        },
+        {
+          "at": "2026-11-28T19:30:00Z",
+          "result": "good"
+        }
       ]
     }
   ],
@@ -154,6 +209,59 @@
     {
       "id": "ses-20261128-1",
       "startedAt": "2026-11-28T19:20:00Z"
+    }
+  ],
+  "journal": [
+    {
+      "id": "diario-2026-11-28",
+      "date": "2026-11-28",
+      "createdAt": "2026-11-28T20:00:00Z",
+      "updatedAt": "2026-11-28T20:00:00Z",
+      "original": "Mam kota. Kot jest maly.",
+      "corrected": "Mam kota. Kot jest mały.",
+      "source": "manual"
+    }
+  ],
+  "changes": [
+    {
+      "id": "chg-ejemplo-1",
+      "itemId": "vocab-kot",
+      "at": "2026-11-27T10:00:00Z",
+      "reason": "edit",
+      "previous": {
+        "id": "vocab-kot",
+        "type": "word",
+        "pl": "kot",
+        "es": "gato (versión anterior)",
+        "explanation": "Sustantivo masculino animado. Acusativo: kota.",
+        "examples": [
+          {
+            "pl": "To jest kot.",
+            "es": "Este es un gato."
+          },
+          {
+            "pl": "Mam kota.",
+            "es": "Tengo un gato."
+          }
+        ],
+        "category": "animales",
+        "level": "A1",
+        "tags": [
+          "animales",
+          "casa"
+        ],
+        "source": "chatgpt",
+        "createdAt": "2026-11-20T18:00:00Z",
+        "updatedAt": "2026-11-20T18:00:00Z",
+        "status": "learning",
+        "notes": "Suena parecido a «cot». La «o» es corta.",
+        "data": {
+          "partOfSpeech": "sustantivo",
+          "gender": "masculino",
+          "plural": "koty",
+          "pronunciation": "kot"
+        }
+      }
     }
   ],
   "settings": {

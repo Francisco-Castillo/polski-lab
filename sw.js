@@ -1,7 +1,7 @@
 // Service Worker: caché del "app shell" para funcionar sin conexión.
 // IMPORTANTE: al cambiar cualquier archivo de la app, incrementar VERSION para que se actualice.
 // Solo gestiona archivos de la app; IndexedDB (los datos del usuario) nunca se toca.
-const VERSION = 'v4';
+const VERSION = 'v9';
 const NETWORK_TIMEOUT_MS = 4000;
 const CACHE = `polski-lab-${VERSION}`;
 
@@ -21,17 +21,28 @@ const PRECACHE = [
   'js/pwa/update.js',
   'js/router.js',
   'js/services/answers.js',
+  'js/services/backups.js',
+  'js/services/changes.js',
   'js/services/csv.js',
   'js/services/exercises.js',
   'js/services/exporter.js',
+  'js/services/goals.js',
   'js/services/importer.js',
+  'js/services/inbox.js',
   'js/services/items.js',
+  'js/services/knowledge.js',
+  'js/services/journal.js',
+  'js/services/mastery.js',
   'js/services/mistakes.js',
+  'js/services/pronunciation.js',
+  'js/services/report.js',
+  'js/services/search.js',
   'js/services/session.js',
   'js/services/settings.js',
   'js/services/speech.js',
   'js/services/srs.js',
   'js/services/stats.js',
+  'js/services/survival.js',
   'js/services/text.js',
   'js/ui/components.js',
   'js/ui/dialog.js',
@@ -39,21 +50,31 @@ const PRECACHE = [
   'js/ui/download.js',
   'js/ui/theme.js',
   'js/views/ajustes.js',
+  'js/views/bandeja.js',
   'js/views/biblioteca.js',
+  'js/views/buscar.js',
   'js/views/detalle.js',
+  'js/views/diario.js',
   'js/views/errores.js',
   'js/views/exportar.js',
   'js/views/formulario.js',
+  'js/views/historial.js',
   'js/views/importar.js',
+  'js/views/informe.js',
   'js/views/inicio.js',
+  'js/views/mapa.js',
+  'js/views/objetivos.js',
   'js/views/practicar.js',
   'js/views/progreso.js',
   'js/views/sesion.js',
+  'js/views/sonidos.js',
+  'js/views/supervivencia.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
   'docs/prompt-chatgpt.md',
+  'docs/packs/supervivencia-a1.json',
 ];
 
 self.addEventListener('install', (event) => {

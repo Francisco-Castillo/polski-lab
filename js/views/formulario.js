@@ -5,6 +5,7 @@ import { pageHead, TYPE_LABELS } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { createItem, updateItem, listCategories, ValidationError } from '../services/items.js';
+import { hasPronunciationData } from '../services/pronunciation.js';
 import { ITEM_TYPES, LEVELS, EXERCISE_KINDS, VERB_PERSONS } from '../data/schema.js';
 
 const EXAMPLE_SEP = '|';
@@ -15,6 +16,7 @@ const textToExamples = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean)
   return { pl: pl.trim(), ...(es ? { es } : {}) };
 });
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
+const PRON_TYPES = ['word', 'phrase', 'verb'];
 const EXERCISE_KIND_LABELS = { translate: 'Traducir', build: 'Construir frase', order: 'Ordenar palabras', fill: 'Completar' };
 
 export default async function formulario(root, { params: [id] }) {
@@ -44,6 +46,14 @@ export default async function formulario(root, { params: [id] }) {
         input('minimalPairs', 'Palabras que se confunden (separadas por coma)', (d.minimalPairs ?? []).join(', '))] : [],
       t === 'verb' ? [input('infinitive', 'Infinitivo', d.infinitive),
         h('h3', {}, 'Presente'), VERB_PERSONS.map((p) => input(`conj_${p}`, p.replace(/_/g, '/'), conjNow[p]))] : [],
+      PRON_TYPES.includes(t) ? h('details', { open: hasPronunciationData(item ?? {}) },
+        h('summary', {}, 'Pronunciación (opcional)'),
+        h('p', { class: 'muted small' }, 'Escribe solo lo que sepas con seguridad; lo que dejes vacío no se muestra ni se inventa.'),
+        input('pron_approx', 'Pronunciación aproximada (para hispanohablantes)', item?.pronunciation_approx_es),
+        input('pron_syl', 'Sílabas (separadas por guion: dzię-ku-ję)', (item?.syllable_breakdown ?? []).join('-')),
+        input('pron_stress', 'Número de la sílaba tónica (1, 2, 3…)', item?.stressed_syllable ?? '', { inputmode: 'numeric' }),
+        input('pron_ipa', 'IPA (opcional)', item?.pronunciation_ipa),
+        area('pron_notes', 'Sonidos difíciles', item?.pronunciation_notes)) : [],
       t === 'exercise' ? [
         h('label', { class: 'field' }, h('span', {}, 'Tipo de ejercicio'), h('select', { name: 'kind' },
           EXERCISE_KINDS.map((k) => h('option', { value: k, selected: d.kind === k }, EXERCISE_KIND_LABELS[k])))),
@@ -106,6 +116,21 @@ export default async function formulario(root, { params: [id] }) {
       if (words.length) data.words = words; else delete data.words;
     }
     fields.data = Object.keys(data).length ? data : undefined;
+
+    if (PRON_TYPES.includes(type)) {
+      const approx = v.pron_approx.trim();
+      const ipa = v.pron_ipa.trim();
+      const notes = v.pron_notes.trim();
+      const syllables = v.pron_syl.split('-').map((x) => x.trim()).filter(Boolean);
+      const stress = Number.parseInt(v.pron_stress, 10);
+      Object.assign(fields, {
+        pronunciation_approx_es: approx || undefined, pronunciation_ipa: ipa || undefined, pronunciation_notes: notes || undefined,
+        syllable_breakdown: syllables.length ? syllables : undefined,
+        stressed_syllable: syllables.length && Number.isInteger(stress) ? stress : undefined,
+        pronunciation_language: approx ? 'es' : undefined,
+        pronunciation_available: approx || ipa || notes || syllables.length ? true : undefined,
+      });
+    }
 
     try {
       const saved = editing

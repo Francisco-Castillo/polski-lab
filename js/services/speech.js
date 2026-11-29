@@ -29,14 +29,29 @@ export async function speechStatus({ synth = defaultSynth(), preferredURI = null
   return voice ? { available: true, voice, message: '' } : { available: false, voice: null, message: NO_VOICE_MESSAGE };
 }
 
-/** Reproduce un texto en polaco. Lanza Error con un mensaje en español si no se puede. */
-export async function speak(text, { synth = defaultSynth(), Utterance = globalThis.SpeechSynthesisUtterance, preferredURI = null } = {}) {
+// Velocidades de reproducción. Solo se cambia `rate`: nunca `pitch` (el tono de la voz no se toca).
+export const RATES = [0.5, 0.75, 1];
+export const DEFAULT_RATE = 1;
+export const normalizeRate = (v) => (RATES.includes(Number(v)) ? Number(v) : DEFAULT_RATE);
+
+/**
+ * Reproduce un texto en polaco con la voz del dispositivo. Lanza Error con un mensaje en español si
+ * no se puede (sin soporte o sin voz polaca): nunca finge que reproduce. Cancela lo que sonaba antes.
+ * `onEnd` se llama al terminar (o si la reproducción se interrumpe).
+ */
+export async function speak(text, { synth = defaultSynth(), Utterance = globalThis.SpeechSynthesisUtterance, preferredURI = null, rate = DEFAULT_RATE, onEnd } = {}) {
   const status = await speechStatus({ synth, preferredURI });
   if (!status.available) throw new Error(status.message);
   synth.cancel();
   const u = new Utterance(text);
   u.lang = 'pl-PL';
   u.voice = status.voice;
-  u.rate = 0.9;
+  u.rate = normalizeRate(rate);
+  if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
   synth.speak(u);
+}
+
+/** Detiene la reproducción en curso (no hace nada si no hay síntesis). */
+export function stopSpeaking({ synth = defaultSynth() } = {}) {
+  synth?.cancel?.();
 }

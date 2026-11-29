@@ -1,0 +1,31 @@
+{
+  "format": "polski-lab",
+  "schemaVersion": 2,
+  "source": "manual",
+  "items": [
+    {
+      "id": "vocab-dziekuje",
+      "type": "word",
+      "pl": "Dziękuję",
+      "es": "Gracias",
+      "level": "A1",
+      "pronunciation_available": true,
+      "pronunciation_language": "es",
+      "pronunciation_approx_es": "yen-KU-ye",
+      "pronunciation_ipa": "/d͡ʑɛŋˈku.jɛ/",
+      "syllable_breakdown": ["dzię", "ku", "ję"],
+      "stressed_syllable": 2,
+      "pronunciation_notes": null,
+      "audio_source": null
+    },
+    {
+      "id": "phrase-jak-sie-masz",
+      "type": "phrase",
+      "pl": "Jak się masz?",
+      "es": "¿Cómo estás?",
+      "level": "A1",
+      "pronunciation_available": false,
+      "pronunciation_approx_es": null
+    }
+  ]
+}
