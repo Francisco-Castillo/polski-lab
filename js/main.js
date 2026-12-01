@@ -7,6 +7,9 @@ import { registerServiceWorker } from './pwa/update.js';
 import { toast } from './ui/dialog.js';
 import { h } from './ui/dom.js';
 
+// iOS Safari ignora user-scalable=no: el zoom por pellizco hay que bloquearlo con los eventos de gesto.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault());
+
 async function boot() {
   const view = document.getElementById('view');
   applyTheme();

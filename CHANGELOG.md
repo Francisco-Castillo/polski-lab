@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Sin zoom en iPhone
+- Se bloquea el zoom por pellizco y por doble toque (`maximum-scale=1, user-scalable=no`, `touch-action: manipulation` y cancelación de los eventos `gesture*`, que es lo que Safari sí respeta). Los campos ya usan 17 px, así que tampoco hay zoom al enfocarlos. Service Worker `v21`.
+
 ### Ajustes de Conjugación y audio
 - **Conjugación**: más espacio entre el buscador y el resto; selector para ordenar los verbos (A → Z / Z → A); la tabla de la ficha ya no se sale de la caja en móvil (letra y relleno más compactos y desplazamiento horizontal si hace falta).
 - **Audio**: `speak()` elige la voz sin esperar cuando las voces ya están cargadas (Safari exige llamar a `speak` dentro del gesto del usuario), precarga las voces al arrancar y mantiene viva la locución. Service Worker `v20`.
