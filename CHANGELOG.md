@@ -2,6 +2,15 @@
 
 ## [Sin publicar]
 
+### Inicio
+- Pequeña bandera de Polonia junto al nombre en la cabecera de Inicio (SVG propio, sin emojis). Service Worker `v30`.
+
+### Audio al cambiar de pantalla
+- Al navegar a otra pantalla se detiene el audio que siga sonando (voz del dispositivo y grabaciones). Una grabación que aún se estaba cargando tampoco suena si ya se cambió de pantalla. Service Worker `v29`.
+
+### Sin gesto de deslizar entre pantallas
+- Se desactiva el deslizamiento lateral que navega atrás/adelante en iPhone (`overscroll-behavior-x: none` y cancelación del toque que empieza en los 20 px del borde). Service Worker `v28`.
+
 ### Sonidos polacos: grabaciones
 - Los sonidos ą, ć, ę, ł y ń tienen 3 palabras cada uno grabadas por una hablante nativa (`audio/sonidos/*.m4a`, ≈ 830 KB en total, precacheadas: funcionan sin conexión). Aparecen como «Grabaciones» en el detalle del sonido. Son un recurso de la app, no datos del usuario (no entran en IndexedDB ni en los backups). Cada clip es la palabra dicha tres veces. Los demás sonidos siguen solo con la voz del dispositivo. El detalle ya no dice «aún no hay contenido» si el sonido tiene grabaciones, y esos sonidos no salen atenuados en la lista. Service Worker `v27`.
 

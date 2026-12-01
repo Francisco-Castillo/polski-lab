@@ -10,6 +10,14 @@ import { h } from './ui/dom.js';
 // iOS Safari ignora user-scalable=no: el zoom por pellizco hay que bloquearlo con los eventos de gesto.
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault());
 
+// Sin gesto de «atrás/adelante» al deslizar desde los bordes (Safari en iPhone): se cancela el toque que empieza
+// en una franja estrecha del borde. La navegación de la app es solo con la barra inferior y los botones.
+const EDGE_PX = 20;
+document.addEventListener('touchstart', (e) => {
+  const x = e.touches[0]?.clientX;
+  if (x !== undefined && (x < EDGE_PX || x > window.innerWidth - EDGE_PX)) e.preventDefault();
+}, { passive: false });
+
 async function boot() {
   const view = document.getElementById('view');
   applyTheme();

@@ -1,7 +1,7 @@
 // Inicio: un dashboard que invita a empezar. Una tarjeta principal con la práctica recomendada y UN botón
 // coral; debajo, lo que importa (objetivo semanal, repasos, errores, progreso) y accesos rápidos.
 import { ctx } from '../app.js';
-import { h, icon, progressRing } from '../ui/dom.js';
+import { h, icon, progressRing, flagPL } from '../ui/dom.js';
 import { MISTAKE_LABELS, weekCard, brand } from '../ui/components.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
@@ -31,7 +31,7 @@ export default async function inicio(root) {
   ]);
   const stats = computeStats({ items, reviews, mistakes, lastBackupAt: settings.lastBackupAt });
 
-  root.append(h('div', { class: 'page-head home' }, h('h1', {}, brand()),
+  root.append(h('div', { class: 'page-head home' }, h('h1', {}, brand(), flagPL()),
     h('a', { class: 'btn btn-icon', href: '#/buscar', 'aria-label': 'Buscar' }, icon('search')),
     h('a', { class: 'btn btn-icon', href: '#/ajustes', 'aria-label': 'Ajustes' }, icon('settings'))));
 

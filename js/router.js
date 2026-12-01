@@ -1,6 +1,8 @@
 // Navegación por hash (#/inicio, #/biblioteca/item/word-kot…). Funciona en GitHub Pages sin configuración.
 import { h, clear, icon } from './ui/dom.js';
 import { brand } from './ui/components.js';
+import { stopSpeaking } from './services/speech.js';
+import { stopClip } from './services/sound-clips.js';
 
 export const TABS = [
   { tab: 'inicio', label: 'Inicio', icon: 'home', href: '#/inicio' },
@@ -76,6 +78,9 @@ export function startRouter({ view, nav }) {
     const [route, m] = match;
     const params = m.slice(1).map((p) => decodeURIComponent(p));
 
+    // Al cambiar de pantalla se corta cualquier audio que siga sonando (voz del dispositivo o grabación).
+    stopSpeaking();
+    stopClip();
     cleanup?.();
     cleanup = null;
     clear(view);

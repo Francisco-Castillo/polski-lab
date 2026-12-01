@@ -16,16 +16,19 @@ export const clipUrl = (file) => `audio/sonidos/${file}.m4a`;
 // responde con el archivo entero, así que reproducir directamente desde la URL puede fallar sin conexión.
 const blobs = new Map();
 let current = null;
+let ticket = 0; // cada reproducción o parada lo incrementa: una carga lenta no suena si ya se cambió de pantalla
 
 /** Reproduce un clip (cortando el anterior). Lanza Error en español si no se puede cargar o reproducir. */
 export async function playClip(url, { fetchFn = globalThis.fetch, AudioCtor = globalThis.Audio, onStart, onEnd } = {}) {
   if (!AudioCtor) throw new Error('Este navegador no puede reproducir audio.');
   stopClip();
+  const mine = ticket;
   if (!blobs.has(url)) {
     const res = await fetchFn(url);
     if (!res.ok) throw new Error('No se pudo cargar la grabación.');
     blobs.set(url, URL.createObjectURL(await res.blob()));
   }
+  if (mine !== ticket) return;
   const audio = new AudioCtor(blobs.get(url));
   current = audio;
   audio.onplay = () => onStart?.();
@@ -34,6 +37,7 @@ export async function playClip(url, { fetchFn = globalThis.fetch, AudioCtor = gl
 }
 
 export function stopClip() {
+  ticket += 1;
   if (!current) return;
   current.pause();
   current.onended?.();

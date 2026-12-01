@@ -86,6 +86,24 @@ export function icon(name, size = 22) {
  * Marca de Polski Lab: un globo de conversación con la «ł» (la letra polaca que no existe en español).
  * Los colores salen de CSS (.logo-bubble, .logo-l) para respetar el modo claro y oscuro.
  */
+/** Bandera de Polonia (blanco arriba, rojo abajo) en SVG propio: los emojis de bandera no se ven en todos los sistemas. */
+export function flagPL(width = 26) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 10');
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', width * 0.625);
+  svg.setAttribute('class', 'flag');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Bandera de Polonia');
+  const rect = (y, fill) => {
+    const r = document.createElementNS(SVG_NS, 'rect');
+    r.setAttribute('width', 16); r.setAttribute('height', 5); r.setAttribute('y', y); r.setAttribute('fill', fill);
+    return r;
+  };
+  svg.append(rect(0, '#ffffff'), rect(5, '#dc143c'));
+  return svg;
+}
+
 export function logoMark(size = 32) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 64 64');
