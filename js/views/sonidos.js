@@ -2,13 +2,14 @@
 // El contenido (explicaciones, ejemplos, aproximaciones) lo aporta la persona o un paquete importado;
 // la app no lo inventa. Un sonido sin contenido lo dice.
 import { ctx } from '../app.js';
-import { h, add, clear } from '../ui/dom.js';
+import { h, add, clear, icon } from '../ui/dom.js';
 import { pageHead, audioPlayer, pronunciationCard, speakButton, emptyState, feedbackHead } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { soundEntries, buildDiscrimination, SOUNDS } from '../services/pronunciation.js';
 import { recordMistake } from '../services/mistakes.js';
 import { saveListenSession } from '../services/session.js';
 import { normalizeStrict } from '../services/text.js';
+import { clipsFor, playClip } from '../services/sound-clips.js';
 
 export default async function sonidos(root, { params, path }) {
   if (path === '/sonidos/escuchar') return listen(root);
@@ -55,6 +56,17 @@ async function detail(root, sound) {
   } else {
     root.append(emptyState(`Aún no hay contenido para «${sound}». Importa un paquete de sonidos: un apunte con categoría «sonidos» y título «${sound}».`,
       h('a', { class: 'btn', href: '#/importar' }, 'Importar')));
+  }
+  const clips = clipsFor(sound);
+  if (clips.length) {
+    root.append(h('h3', {}, 'Grabaciones'),
+      h('p', { class: 'muted small' }, 'Palabras con este sonido, dichas por una hablante nativa (tres veces cada una).'),
+      h('ul', { class: 'list' }, clips.map((c) => h('li', { class: 'row' },
+        h('div', { class: 'grow' }, h('div', { class: 'title pl', lang: 'pl' }, c.pl), h('div', { class: 'muted small' }, c.es)),
+        h('button', {
+          class: 'btn btn-icon', type: 'button', 'aria-label': `Escuchar la grabación de ${c.pl}`,
+          onclick: () => playClip(c.url).catch((err) => toast(err.message, { ms: 6000 })),
+        }, icon('sound'))))));
   }
   const own = items.filter((i) => i.type === 'word' && normalizeStrict(i.pl).includes(sound)).slice(0, 8);
   if (own.length) {

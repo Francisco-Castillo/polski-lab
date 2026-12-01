@@ -37,7 +37,7 @@ test('sw.js: cada archivo de js/, css/ e icons/ está en la lista de caché (si 
     }
     return out;
   };
-  const missing = [...await walk('js'), ...await walk('css'), ...await walk('icons')].filter((f) => !list.has(f));
+  const missing = [...await walk('js'), ...await walk('css'), ...await walk('icons'), ...await walk('audio')].filter((f) => !list.has(f));
   assertEqual(missing, [], 'faltan en PRECACHE:');
 });
 

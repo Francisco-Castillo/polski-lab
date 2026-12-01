@@ -1,7 +1,7 @@
 // Service Worker: caché del "app shell" para funcionar sin conexión.
 // IMPORTANTE: al cambiar cualquier archivo de la app, incrementar VERSION para que se actualice.
 // Solo gestiona archivos de la app; IndexedDB (los datos del usuario) nunca se toca.
-const VERSION = 'v25';
+const VERSION = 'v26';
 const NETWORK_TIMEOUT_MS = 4000;
 const CACHE = `polski-lab-${VERSION}`;
 
@@ -43,6 +43,7 @@ const PRECACHE = [
   'js/services/search.js',
   'js/services/session.js',
   'js/services/settings.js',
+  'js/services/sound-clips.js',
   'js/services/speech.js',
   'js/services/srs.js',
   'js/services/stats.js',
@@ -75,6 +76,21 @@ const PRECACHE = [
   'js/views/sesion.js',
   'js/views/sonidos.js',
   'js/views/supervivencia.js',
+  'audio/sonidos/banka.m4a',
+  'audio/sonidos/cma.m4a',
+  'audio/sonidos/cwiczenie.m4a',
+  'audio/sonidos/ges.m4a',
+  'audio/sonidos/glowa.m4a',
+  'audio/sonidos/kochac.m4a',
+  'audio/sonidos/kon.m4a',
+  'audio/sonidos/ladny.m4a',
+  'audio/sonidos/laka.m4a',
+  'audio/sonidos/lozko.m4a',
+  'audio/sonidos/maka.m4a',
+  'audio/sonidos/panstwo.m4a',
+  'audio/sonidos/reka.m4a',
+  'audio/sonidos/waz.m4a',
+  'audio/sonidos/zeby.m4a',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

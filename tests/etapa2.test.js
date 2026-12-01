@@ -189,3 +189,16 @@ test('discriminación: solo con pares documentados; opciones = palabra + par; si
   assertEqual(P.buildDiscrimination(words, { count: 1 }).length, 1);
   assertEqual(P.buildDiscrimination([{ id: 'a', type: 'word', pl: 'a' }]), []);
 });
+
+test('sonidos: cada grabación declarada existe, es .m4a y los sonidos son válidos', async () => {
+  const { SOUND_CLIPS, clipsFor } = await import('../js/services/sound-clips.js');
+  assert(Object.keys(SOUND_CLIPS).every((k) => P.SOUNDS.includes(k)), 'sonido desconocido');
+  assertEqual(clipsFor('ą').map((c) => c.url), ['audio/sonidos/maka.m4a', 'audio/sonidos/laka.m4a', 'audio/sonidos/waz.m4a']);
+  assertEqual(clipsFor('sz'), []);
+  if (typeof process === 'undefined') return;
+  const { stat } = await import('node:fs/promises');
+  for (const c of Object.values(SOUND_CLIPS).flat().map(([, , f]) => f)) {
+    const size = (await stat(new URL(`../audio/sonidos/${c}.m4a`, import.meta.url))).size;
+    assert(size > 5000 && size < 300000, `${c}: ${size} bytes`);
+  }
+});
