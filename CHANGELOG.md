@@ -3,7 +3,7 @@
 ## [Sin publicar]
 
 ### Sonidos polacos: grabaciones
-- Los sonidos ą, ć, ę, ł y ń tienen 3 palabras cada uno grabadas por una hablante nativa (`audio/sonidos/*.m4a`, ≈ 830 KB en total, precacheadas: funcionan sin conexión). Aparecen como «Grabaciones» en el detalle del sonido. Son un recurso de la app, no datos del usuario (no entran en IndexedDB ni en los backups). Cada clip es la palabra dicha tres veces. Los demás sonidos siguen solo con la voz del dispositivo. Service Worker `v26`.
+- Los sonidos ą, ć, ę, ł y ń tienen 3 palabras cada uno grabadas por una hablante nativa (`audio/sonidos/*.m4a`, ≈ 830 KB en total, precacheadas: funcionan sin conexión). Aparecen como «Grabaciones» en el detalle del sonido. Son un recurso de la app, no datos del usuario (no entran en IndexedDB ni en los backups). Cada clip es la palabra dicha tres veces. Los demás sonidos siguen solo con la voz del dispositivo. El detalle ya no dice «aún no hay contenido» si el sonido tiene grabaciones, y esos sonidos no salen atenuados en la lista. Service Worker `v27`.
 
 ### Practicar
 - Cada tarjeta del menú Practicar lleva un icono distintivo (7 iconos nuevos de línea en el set propio: capas, repaso, bloques, intercambio, tabla, rayo y salvavidas). Service Worker `v25`.

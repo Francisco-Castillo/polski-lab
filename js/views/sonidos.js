@@ -21,13 +21,14 @@ async function list(root) {
   const items = await ctx.db.getAll('items');
   const entries = soundEntries(items);
   const pairs = buildDiscrimination(items, { count: Infinity }).length;
-  const withContent = entries.filter((e) => e.item).length;
+  const hasContent = (e) => e.item || clipsFor(e.sound).length;
+  const withContent = entries.filter(hasContent).length;
   add(root,
     pageHead('Sonidos polacos', { back: '#/practicar' }),
     h('p', { class: 'muted' }, 'Los sonidos que más cuestan a un hispanohablante. Escucha, compara y practica.'),
     h('div', { class: 'cat-grid' }, entries.map((e) => h('a', {
-      class: `btn btn-big sound-tile${e.item ? '' : ' empty'}`, href: `#/sonidos/${encodeURIComponent(e.sound)}`,
-      'aria-label': `Sonido ${e.sound}${e.item ? '' : ' (sin contenido)'}`,
+      class: `btn btn-big sound-tile${hasContent(e) ? '' : ' empty'}`, href: `#/sonidos/${encodeURIComponent(e.sound)}`,
+      'aria-label': `Sonido ${e.sound}${hasContent(e) ? '' : ' (sin contenido)'}`,
     }, e.sound))),
     withContent < SOUNDS.length ? h('p', { class: 'muted small' }, `${withContent} de ${SOUNDS.length} sonidos tienen contenido. Los demás aparecen atenuados.`) : null,
     h('div', { class: 'card' }, h('h2', {}, 'Escuchar y elegir'),
@@ -43,6 +44,7 @@ async function detail(root, sound) {
   root.append(pageHead(`Sonido «${sound}»`, { back: '#/sonidos' }));
   if (!entry) return root.append(emptyState('Ese sonido no está en la lista.'));
   const it = entry.item;
+  const clips = clipsFor(sound);
   if (it) {
     add(root,
       it.es ? h('div', { class: 'sub' }, it.es) : null,
@@ -53,11 +55,10 @@ async function detail(root, sound) {
         h('div', { class: 'example' }, h('div', { class: 'grow' }, h('div', { class: 'pl' }, x.pl), x.es ? h('div', { class: 'muted small' }, x.es) : null)),
         audioPlayer(x.pl, { parts: false }), pronunciationCard(x))),
       it.notes ? h('div', { class: 'card flat' }, it.notes) : null);
-  } else {
+  } else if (!clips.length) {
     root.append(emptyState(`Aún no hay contenido para «${sound}». Importa un paquete de sonidos: un apunte con categoría «sonidos» y título «${sound}».`,
       h('a', { class: 'btn', href: '#/importar' }, 'Importar')));
   }
-  const clips = clipsFor(sound);
   if (clips.length) {
     root.append(h('h3', {}, 'Grabaciones'),
       h('p', { class: 'muted small' }, 'Palabras con este sonido, dichas por una hablante nativa (tres veces cada una).'),
