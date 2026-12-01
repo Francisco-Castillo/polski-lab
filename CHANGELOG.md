@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Nueva tipografía
+- Se reemplaza Fraunces (serif) y la fuente del sistema por **Nunito** (redondeada, SIL OFL, autoalojada y precacheada) en todo el texto, para un aspecto más amable al estilo de las apps de idiomas. Mismos rangos latín y latín extendido (cubre los diacríticos polacos). Licencia en `docs/licenses/Nunito-OFL.txt`. Títulos y textos destacados en peso 800. Service Worker `v23`.
+
 ### Sin zoom en iPhone
 - Se bloquea el zoom por pellizco y por doble toque (`maximum-scale=1, user-scalable=no`, `touch-action: manipulation` y cancelación de los eventos `gesture*`, que es lo que Safari sí respeta). Los campos ya usan 17 px, así que tampoco hay zoom al enfocarlos. Service Worker `v21`.
 

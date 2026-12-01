@@ -110,11 +110,11 @@ test('diseño: sin gradientes ni efectos de cristal, y objetivos táctiles de al
   assert(/prefers-reduced-motion/.test(css), 'respeta movimiento reducido');
 });
 
-test('fuente: Fraunces autoalojada (latín + latín extendido), cubre los 9 caracteres polacos y tiene licencia', async () => {
+test('fuente: Nunito autoalojada (latín + latín extendido), cubre los 9 caracteres polacos y tiene licencia', async () => {
   const base = stripComments(await readText('css/base.css'));
   const faces = [...base.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
   assertEqual(faces.length, 2);
-  assert(faces.every((f) => /font-family:\s*'Fraunces Variable'/.test(f) && /font-display:\s*swap/.test(f) && /url\('fonts\/[^']+\.woff2'\)/.test(f)), 'swap y archivos locales');
+  assert(faces.every((f) => /font-family:\s*'Nunito Variable'/.test(f) && /font-display:\s*swap/.test(f) && /url\('fonts\/[^']+\.woff2'\)/.test(f)), 'swap y archivos locales');
   assert(!/https?:\/\//.test(base), 'sin recursos externos');
   const ranges = faces.map((f) => f.match(/unicode-range:\s*([^;]+);/)[1]).join(',').split(',').map((r) => r.trim().replace('U+', '').split('-').map((h) => parseInt(h, 16)));
   const covered = (cp) => ranges.some(([a, b]) => cp >= a && cp <= (b ?? a));
@@ -122,13 +122,13 @@ test('fuente: Fraunces autoalojada (latín + latín extendido), cubre los 9 cara
   for (const ch of 'áéíñúü¿¡') assert(covered(ch.codePointAt(0)), `falta ${ch}`);
   if (!isNode) throw new Skip('comprobación de archivos solo en Node');
   const { stat } = await import('node:fs/promises');
-  for (const f of ['css/fonts/fraunces-latin-wght-normal.woff2', 'css/fonts/fraunces-latin-ext-wght-normal.woff2']) {
+  for (const f of ['css/fonts/nunito-latin-wght-normal.woff2', 'css/fonts/nunito-latin-ext-wght-normal.woff2']) {
     const size = (await stat(url(f))).size;
     assert(size > 10000 && size < 80000, `${f}: ${size} bytes`);
   }
-  assert((await readText('docs/licenses/Fraunces-OFL.txt')).includes('SIL Open Font License'));
+  assert((await readText('docs/licenses/Nunito-OFL.txt')).includes('SIL Open Font License'));
   const tokens = await readText('css/tokens.css');
-  assert(/--font-display:[^;]*ui-serif[^;]*serif/.test(tokens), 'con alternativa si la fuente no carga');
+  assert(/--font:[^;]*Nunito Variable[^;]*sans-serif/.test(tokens), 'con alternativa si la fuente no carga');
 });
 
 // --- Etapa 2: marca, iconos y navegación ---

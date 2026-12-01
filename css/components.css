@@ -86,7 +86,7 @@ input[type='checkbox'], input[type='radio'] { width: 22px; height: 22px; accent-
 a.row:hover { background: var(--surface-2); }
 a.row:active { background: var(--primary-soft); }
 .row .grow { flex: 1; min-width: 0; }
-.row .title { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; }
+.row .title { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; overflow-wrap: anywhere; }
 
 .fab {
   position: fixed; right: max(16px, calc((100vw - var(--content-w)) / 2 + 16px)); bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
@@ -100,7 +100,7 @@ a.row:active { background: var(--primary-soft); }
 /* ---------- Estadísticas y progreso ---------- */
 .tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-1); padding: 14px 16px; }
-.tile .num { font-family: var(--font-display); font-size: 2.1rem; font-weight: 650; line-height: 1.1; color: var(--primary); }
+.tile .num { font-family: var(--font-display); font-size: 2.1rem; font-weight: 800; line-height: 1.1; color: var(--primary); }
 .bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; margin-top: 8px; }
 .bar { flex: 1; background: var(--primary); border-radius: 6px 6px 0 0; min-height: 3px; }
 .bar.zero { background: var(--border-strong); }
@@ -117,7 +117,7 @@ a.row:active { background: var(--primary-soft); }
 
 /* ---------- Sesión y ejercicios ---------- */
 .session-head { display: flex; align-items: center; gap: 10px; padding-top: env(safe-area-inset-top); }
-.prompt { text-align: center; font-family: var(--font-display); font-size: 2rem; font-weight: 600; line-height: 1.2; margin: 28px 0 8px; overflow-wrap: anywhere; }
+.prompt { text-align: center; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1.2; margin: 28px 0 8px; overflow-wrap: anywhere; }
 .sub { text-align: center; color: var(--muted); font-size: var(--fs-md); }
 .step-label { text-align: center; font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-top: 18px; }
 .tokens { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; min-height: 48px; }
@@ -132,12 +132,12 @@ a.row:active { background: var(--primary-soft); }
 .built { min-height: 60px; border-bottom: 2px dashed var(--border-strong); display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0; justify-content: center; }
 .grade-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .cat-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.answer-line { font-family: var(--font-display); font-size: 1.45rem; font-weight: 650; margin: 6px 0; overflow-wrap: anywhere; }
+.answer-line { font-family: var(--font-display); font-size: 1.45rem; font-weight: 800; margin: 6px 0; overflow-wrap: anywhere; }
 .listen-options { display: grid; gap: 12px; }
 .listen-options .btn { min-height: 56px; font-size: 1.15rem; }
 
 /* ---------- Contenido de vocabulario ---------- */
-.pl { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; }
+.pl { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
@@ -195,7 +195,7 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 
 /* ---------- Dashboard ---------- */
 .greet { margin: 4px 0 14px; }
-.greet-title { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 650; line-height: 1.15; letter-spacing: -.01em; }
+.greet-title { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
 .greet-meta { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 .hero {
   background: var(--hero-bg); color: var(--hero-ink); border-radius: var(--r-xl); padding: 22px 22px 20px; margin: 0 0 16px;
@@ -223,14 +223,14 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .stat:hover { border-color: var(--primary); box-shadow: var(--shadow-2); transform: translateY(-1px); }
 .stat:active { transform: translateY(1px); box-shadow: none; }
 .stat svg { color: var(--primary); }
-.stat-num { font-family: var(--font-display); font-size: 2.2rem; font-weight: 650; line-height: 1.05; color: var(--text); }
+.stat-num { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1.05; color: var(--text); }
 .stat-label { font-size: var(--fs-sm); color: var(--muted); }
 .progress-card { display: flex; align-items: center; gap: 18px; }
 .ring-wrap { position: relative; width: 104px; height: 104px; flex: none; }
 .ring-track { stroke: var(--surface-2); }
 .ring-arc { stroke: var(--primary); }
 .ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.ring-num { font-family: var(--font-display); font-size: 1.7rem; font-weight: 650; line-height: 1; }
+.ring-num { font-family: var(--font-display); font-size: 1.7rem; font-weight: 800; line-height: 1; }
 .ring-of { font-size: .78rem; color: var(--muted); }
 .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .quick {
@@ -253,7 +253,7 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 /* Tarjeta de vocabulario: palabra polaca destacada, traducción diferenciada, etiquetas y audio */
 .vocab-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-2); padding: 22px 22px 14px; margin: 14px 0; }
 .vocab-tags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.vocab-pl { font-family: var(--font-display); font-size: 2.4rem; font-weight: 650; line-height: 1.1; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.vocab-pl { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; line-height: 1.1; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .vocab-es { margin-top: 8px; font-size: 1.3rem; font-weight: 500; color: var(--primary); overflow-wrap: anywhere; }
 .badge-soft { background: var(--surface-2); color: var(--muted); }
 .row-meta { display: flex; align-items: center; gap: 10px; flex: none; }
@@ -269,7 +269,7 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 /* Pronunciación aproximada para hispanohablantes */
 .pron { background: var(--primary-soft); border-color: transparent; color: var(--primary-soft-ink); }
 .pron .eyebrow, .pron .kv dt { color: var(--primary-soft-ink); opacity: .8; }
-.pron-approx { font-family: var(--font-display); font-size: 1.8rem; font-weight: 600; letter-spacing: .03em; line-height: 1.2; margin-top: 2px; }
+.pron-approx { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; letter-spacing: .03em; line-height: 1.2; margin-top: 2px; }
 .pron .kv { margin-top: 10px; }
 .pron-note { margin: 10px 0 0; opacity: .85; }
 .pron .stress { text-decoration-color: var(--yellow); }

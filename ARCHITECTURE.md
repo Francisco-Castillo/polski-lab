@@ -52,10 +52,10 @@ Solo CSS3 y la fuente de los títulos; sin frameworks ni recursos externos.
 | `css/tokens.css` | **Único** lugar de colores, sombras, radios, espaciado, tipos y movimiento (variables CSS), con los modos claro y oscuro. Conserva los nombres antiguos (`--accent`, `--bg`…) como alias |
 | `css/base.css` | `@font-face`, tipografía, cabecera de pantalla, navegación inferior, pantalla de arranque y avisos |
 | `css/components.css` | Tarjetas, botones, formularios, chips, listas, progreso, ejercicios, reproductor, modales… |
-| `css/fonts/` | Fraunces variable (SIL OFL; licencia en `docs/licenses/`), solo latín y latín extendido (≈ 70 KB, precacheada) |
+| `css/fonts/` | Nunito variable (SIL OFL; licencia en `docs/licenses/`), solo latín y latín extendido (≈ 70 KB, precacheada) |
 
 - **Color con criterio**: petróleo para identidad, navegación y botones normales; **coral solo para la acción principal de cada pantalla** (`.btn-cta`, y el botón flotante de alta); salvia para aciertos; amarillo para destacados; error siempre con texto. Una prueba lo comprueba (no se puede usar `--coral` en otros selectores).
-- **Tipografía**: títulos, la palabra polaca destacada y las filas de listas en Fraunces (alternativa `ui-serif`/Georgia si no carga); texto e interfaz en la fuente del sistema. Los campos de texto usan 17 px (Safari no hace zoom al enfocar).
+- **Tipografía**: toda la interfaz en Nunito (redondeada, autoalojada; alternativa: fuente del sistema si no carga). Los campos de texto usan 17 px (Safari no hace zoom al enfocar).
 - **Accesibilidad**: los pares de texto/fondo cumplen WCAG AA en claro y oscuro (`tests/design.test.js` los calcula); objetivos táctiles de 48 px o más; foco visible; `prefers-reduced-motion` respetado. Sin gradientes ni efectos de cristal.
 - **Modo oscuro**: los dos bloques oscuros de `tokens.css` (automático y manual) deben ser idénticos; la prueba lo exige.
 - **Auditoría de pulido** (prueba de interfaz sobre las 27 pantallas navegables): un solo `h1`; todo botón y enlace con nombre accesible; todo campo etiquetado; todo icono decorativo (`aria-hidden`) o etiquetado; sin estilos en línea salvo anchos/alturas calculados de barras (las vistas usan clases de utilidad: `.wrap`, `.center`, `.row-touch`, `.text-bad`, `.text-warn`); a lo sumo un botón coral por pantalla. Pruebas estáticas: ningún color suelto fuera de `tokens.css`, campos de 17 px (sin zoom en Safari), objetivos táctiles de ≥ 44 px, y `theme-color` (también con el tema forzado, ver `ui/theme.js`) igual al fondo de cada tema.
