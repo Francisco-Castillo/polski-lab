@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Practicar
+- Cada tarjeta del menú Practicar lleva un icono distintivo (7 iconos nuevos de línea en el set propio: capas, repaso, bloques, intercambio, tabla, rayo y salvavidas). Service Worker `v25`.
+
 ### Diario
 - «Tu producción en el tiempo» pasa a ser un bloque plegable, ubicado antes de la lista de entradas, con la tabla en un área de altura máxima con desplazamiento y cabecera fija. Service Worker `v24`.
 

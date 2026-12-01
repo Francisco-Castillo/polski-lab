@@ -1,10 +1,14 @@
 import { ctx } from '../app.js';
-import { h } from '../ui/dom.js';
+import { h, icon } from '../ui/dom.js';
 import { pageHead, emptyState } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { getSettings } from '../services/settings.js';
 import { startSession, getUnfinishedSession, buildQueue, MODES, modeLabel } from '../services/session.js';
+
+const MODE_ICONS = { study: 'layers', review: 'refresh', errors: 'errors', sentences: 'blocks', transform: 'swap', conjugation: 'bolt' };
+/** Título de tarjeta con un pequeño icono distintivo (decorativo: el texto ya dice de qué trata). */
+const title = (name, text) => h('h2', { class: 'with-icon' }, h('span', { class: 'ico', 'aria-hidden': 'true' }, icon(name, 20)), text);
 
 const DESCRIPTIONS = {
   study: 'Repaso, recuperación, errores y frases. Unos 10–15 minutos.',
@@ -45,20 +49,20 @@ export default async function practicar(root) {
   for (const mode of Object.keys(MODES)) {
     const count = (await buildQueue(db, mode)).length;
     root.append(h('div', { class: 'card' },
-      h('h2', {}, MODES[mode]), h('p', { class: 'muted' }, DESCRIPTIONS[mode]),
+      title(MODE_ICONS[mode], MODES[mode]), h('p', { class: 'muted' }, DESCRIPTIONS[mode]),
       h('button', { class: `btn btn-block ${mode === 'study' ? 'btn-cta' : ''}`, onclick: () => launch(mode) },
         count ? `Empezar (${count} ejercicios)` : 'Empezar')));
   }
-  root.append(h('div', { class: 'card' }, h('h2', {}, 'Supervivencia en Polonia'),
+  root.append(h('div', { class: 'card' }, title('lifebuoy', 'Supervivencia en Polonia'),
     h('p', { class: 'muted' }, 'Supermercado, transporte, restaurante, farmacia… frases y diálogos para el día a día.'),
     h('a', { class: 'btn btn-block', href: '#/supervivencia' }, 'Ver situaciones')));
-  root.append(h('div', { class: 'card' }, h('h2', {}, 'Diario en polaco'),
+  root.append(h('div', { class: 'card' }, title('book', 'Diario en polaco'),
     h('p', { class: 'muted' }, 'Escribe 3 a 5 frases al día. Tu texto original se conserva siempre tal cual.'),
     h('a', { class: 'btn btn-block', href: '#/diario' }, 'Abrir diario')));
-  root.append(h('div', { class: 'card' }, h('h2', {}, 'Conjugación de verbos'),
+  root.append(h('div', { class: 'card' }, title('table', 'Conjugación de verbos'),
     h('p', { class: 'muted' }, 'Tabla de presente y pasado de cada verbo, con las variantes de género.'),
     h('a', { class: 'btn btn-block', href: '#/conjugacion' }, 'Ver verbos')));
-  root.append(h('div', { class: 'card' }, h('h2', {}, 'Sonidos polacos'),
+  root.append(h('div', { class: 'card' }, title('sound', 'Sonidos polacos'),
     h('p', { class: 'muted' }, 'ą, ć, ę, ł, sz, cz, rz… con audio, ejemplos y práctica de escucha.'),
     h('a', { class: 'btn btn-block', href: '#/sonidos' }, 'Entrenar sonidos')));
   root.append(offer);
