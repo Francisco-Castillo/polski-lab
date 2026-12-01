@@ -1,7 +1,7 @@
 // Generación de ejercicios a partir de la biblioteca. Funciones puras (rng inyectable para pruebas).
 // Un ejercicio es un objeto serializable: se guarda dentro de la sesión para poder retomarla.
 import { flattenConjugation, formRows, tensesOf } from './verbs.js';
-import { normalizeStrict, stripDiacritics } from './text.js';
+import { normalizeStrict, normalizeLoose, stripDiacritics } from './text.js';
 
 const PRONOUNS = {
   ja: 'Ja', ty: 'Ty', on_ona_ono: 'On/Ona/Ono', my: 'My', wy: 'Wy', oni_one: 'Oni/One',
@@ -41,6 +41,107 @@ export function recallExercise(item, direction = 'es-pl') {
     return { ...base, lang: 'pl', prompt: item.es, answers: [item.pl], confusables: confusablesOf(item) };
   }
   return { ...base, lang: 'es', prompt: item.pl, answers: splitAlternatives(item.es), speak: item.pl };
+}
+
+// --- Ejercicios interactivos (E2): elegir, emparejar, completar y dictado -------
+// Solo usan datos que ya están en la biblioteca (palabra, traducción, ejemplos); no inventan contenido.
+
+const norm = (t) => normalizeStrict(t ?? '');
+const altSet = (text) => new Set(splitAlternatives(text ?? '').map((a) => normalizeLoose(a)));
+const shareAlternative = (a, b) => { const sb = altSet(b); return [...altSet(a)].some((x) => sb.has(x)); };
+
+/**
+ * Elegir la traducción correcta entre 4 opciones. Los distractores salen de otros elementos de la biblioteca
+ * (mismo tipo y categoría primero) y nunca comparten texto ni traducción con la respuesta: sin ambigüedad.
+ * Devuelve null si no hay 3 distractores válidos.
+ */
+export function choiceExercise(item, pool, rng = Math.random, direction = 'es-pl') {
+  const esPl = direction === 'es-pl';
+  const text = (i) => (esPl ? i.pl : i.es);
+  const valid = (c) => c.id !== item.id && canRecall(c) && norm(c.pl) !== norm(item.pl)
+    && !shareAlternative(c.es, item.es) && norm(text(c)) !== norm(text(item));
+  const candidates = pool.filter(valid);
+  const near = candidates.filter((c) => c.type === item.type && (c.category ?? '') === (item.category ?? ''));
+  const same = candidates.filter((c) => c.type === item.type && !near.includes(c));
+  const rest = candidates.filter((c) => !near.includes(c) && !same.includes(c));
+  const chosen = [];
+  const seen = new Set([norm(text(item))]);
+  for (const c of [...shuffle(near, rng), ...shuffle(same, rng), ...shuffle(rest, rng)]) {
+    if (chosen.length === 3) break;
+    if (seen.has(norm(text(c)))) continue;
+    seen.add(norm(text(c)));
+    chosen.push(c);
+  }
+  if (chosen.length < 3) return null;
+  return {
+    kind: 'choice', itemId: item.id, direction, lang: esPl ? 'pl' : 'es', defaultCategory: 'vocabulario',
+    prompt: esPl ? item.es : item.pl, speak: esPl ? undefined : item.pl,
+    options: shuffle([text(item), ...chosen.map(text)], rng), answers: [text(item)],
+  };
+}
+
+const shortEs = (t) => (t.length > 26 ? splitAlternatives(t)[0] ?? t : t);
+
+/** Emparejar 4–5 palabras con su traducción. Devuelve null si no hay al menos 4 pares distintos. */
+export function matchExercise(items, rng = Math.random, size = 5) {
+  const pairs = [];
+  const seenPl = new Set();
+  const seenEs = new Set();
+  for (const i of shuffle(items.filter(canRecall), rng)) {
+    const es = shortEs(i.es);
+    if (seenPl.has(norm(i.pl)) || seenEs.has(norm(es))) continue;
+    seenPl.add(norm(i.pl)); seenEs.add(norm(es));
+    pairs.push({ id: i.id, pl: i.pl, es });
+    if (pairs.length === size) break;
+  }
+  if (pairs.length < 4) return null;
+  return {
+    kind: 'match', itemIds: pairs.map((p) => p.id), lang: 'pl', defaultCategory: 'vocabulario',
+    prompt: 'Empareja cada palabra con su traducción', pairs, answers: pairs.map((p) => p.pl),
+  };
+}
+
+const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Completar la palabra en uno de sus ejemplos. Solo si el ejemplo contiene la palabra tal cual (sin flexionar). */
+export function clozeExercise(item, rng = Math.random) {
+  if (!item.pl || !['word', 'verb'].includes(item.type) || /\s/.test(item.pl.trim())) return null;
+  const re = new RegExp(`(?<![\\p{L}])${escapeRe(item.pl.trim())}(?![\\p{L}])`, 'iu');
+  const options = (item.examples ?? []).map((x) => ({ x, m: re.exec(x.pl ?? '') })).filter(({ m }) => m);
+  if (!options.length) return null;
+  const { x, m } = pick(options, rng);
+  return {
+    kind: 'cloze', itemId: item.id, lang: 'pl', defaultCategory: 'vocabulario',
+    prompt: `${x.pl.slice(0, m.index)}_____${x.pl.slice(m.index + m[0].length)}`, hint: x.es ?? item.es, answers: [m[0]],
+  };
+}
+
+/** Dictado: se oye la palabra o frase corta y se escribe. Solo debe usarse si el dispositivo tiene voz polaca. */
+export function dictationExercise(item) {
+  if (!item.pl || item.pl.trim().split(/\s+/).length > 4) return null;
+  return {
+    kind: 'dictation', itemId: item.id, lang: 'pl', defaultCategory: 'comprension',
+    prompt: 'Escucha y escribe lo que oyes', speak: item.pl, answers: [item.pl],
+  };
+}
+
+/**
+ * Recuperación adaptada al dominio del elemento: lo nuevo, olvidado o en aprendizaje se practica
+ * eligiendo (más fácil); lo consolidado o dominado, escribiendo, a veces completando un ejemplo o con dictado.
+ */
+export function adaptiveRecall(item, level, { pool = [], rng = Math.random, voice = false } = {}) {
+  const direction = rng() < 0.5 ? 'es-pl' : 'pl-es';
+  if (['new', 'forgotten', 'learning'].includes(level)) {
+    if (rng() < 0.65) {
+      const c = choiceExercise(item, pool, rng, direction);
+      if (c) return c;
+    }
+    return recallExercise(item, direction);
+  }
+  const roll = rng();
+  if (roll < 0.25) { const c = clozeExercise(item, rng); if (c) return c; }
+  if (roll < 0.45 && voice) { const d = dictationExercise(item); if (d) return d; }
+  return recallExercise(item, direction);
 }
 
 /** Ordenar las palabras de una frase de al menos 3 palabras. */

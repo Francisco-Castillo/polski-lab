@@ -9,6 +9,7 @@ import './etapa3.test.js';
 import './etapa4.test.js';
 import './etapa5.test.js';
 import './verbos.test.js';
+import './interactivos.test.js';
 import './design.test.js';
 import './dashboard.test.js';
 import './app.test.js';

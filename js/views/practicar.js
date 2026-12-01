@@ -5,12 +5,15 @@ import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { getSettings } from '../services/settings.js';
 import { startSession, getUnfinishedSession, buildQueue, MODES, modeLabel } from '../services/session.js';
+import { dailyStatus } from '../services/daily.js';
 
-const MODE_ICONS = { study: 'layers', review: 'refresh', errors: 'errors', sentences: 'blocks', transform: 'swap', conjugation: 'bolt' };
+const MODE_ICONS = { daily: 'star', quick: 'timer', study: 'layers', review: 'refresh', errors: 'errors', sentences: 'blocks', transform: 'swap', conjugation: 'bolt' };
 /** Título de tarjeta con un pequeño icono distintivo (decorativo: el texto ya dice de qué trata). */
 const title = (name, text) => h('h2', { class: 'with-icon' }, h('span', { class: 'ico', 'aria-hidden': 'true' }, icon(name, 20)), text);
 
 const DESCRIPTIONS = {
+  daily: '5 preguntas distintas cada día: repaso, error, conjugación, escucha y frase. Sin presión.',
+  quick: 'Unas 8 preguntas mezcladas, para cuando tienes pocos minutos.',
   study: 'Repaso, recuperación, errores y frases. Unos 10–15 minutos.',
   review: 'Solo lo que toca repasar hoy, sin ver la traducción.',
   errors: 'Ejercicios generados a partir de tus errores sin resolver.',
@@ -32,6 +35,7 @@ export default async function practicar(root) {
   async function launch(mode, newCount = 0) {
     const session = await startSession(db, mode, { newCount });
     if (session) return go(`/sesion/${encodeURIComponent(session.id)}`);
+    if (mode === 'daily') return toast('Ya hiciste el reto de hoy. ¡Vuelve mañana!', { ms: 5000 });
     const pending = (await db.getAll('items')).some((i) => i.status === 'pending');
     toast(pending && mode === 'study'
       ? 'No hay nada que repasar todavía. Prueba a incorporar contenido nuevo.'
@@ -47,11 +51,12 @@ export default async function practicar(root) {
   }
 
   for (const mode of Object.keys(MODES)) {
-    const count = (await buildQueue(db, mode)).length;
+    const daily = mode === 'daily' ? dailyStatus(await db.getAll('sessions')) : null;
+    const count = daily ? 0 : (await buildQueue(db, mode)).length;
     root.append(h('div', { class: 'card' },
       title(MODE_ICONS[mode], MODES[mode]), h('p', { class: 'muted' }, DESCRIPTIONS[mode]),
       h('button', { class: `btn btn-block ${mode === 'study' ? 'btn-cta' : ''}`, onclick: () => launch(mode) },
-        count ? `Empezar (${count} ejercicios)` : 'Empezar')));
+        daily?.state === 'done' ? 'Hecho hoy ✓' : daily?.state === 'doing' ? 'Continuar el reto' : count ? `Empezar (${count} ejercicios)` : 'Empezar')));
   }
   root.append(h('div', { class: 'card' }, title('lifebuoy', 'Supervivencia en Polonia'),
     h('p', { class: 'muted' }, 'Supermercado, transporte, restaurante, farmacia… frases y diálogos para el día a día.'),

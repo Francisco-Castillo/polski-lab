@@ -80,6 +80,6 @@ export function detectionOf(result, { suggested, chosen } = {}) {
 export function suggestMistakeCategory(result, exercise = {}) {
   if (result.sameWordsDifferentOrder) return 'orden';
   if (result.sameLetters || result.confusable || result.ambiguous) return 'ortografia';
-  if (result.distance === 1 && ['translate', 'recall'].includes(exercise.kind)) return 'ortografia';
+  if (result.distance === 1 && ['translate', 'recall', 'dictation', 'cloze'].includes(exercise.kind)) return 'ortografia';
   return exercise.defaultCategory ?? 'vocabulario';
 }

@@ -20,6 +20,11 @@ export function loadVoices(synth = defaultSynth(), timeoutMs = 1500) {
 
 let active = null;
 
+/** Comprobación inmediata (sin esperar): ¿hay ya una voz polaca cargada? Sirve para decidir si ofrecer dictados. */
+export function polishVoiceReady(synth = defaultSynth()) {
+  try { return Boolean(synth && pickPolishVoice(synth.getVoices())); } catch { return false; }
+}
+
 export const NO_VOICE_MESSAGE = 'No hay una voz polaca instalada en este dispositivo. En iPhone: Ajustes → Accesibilidad → '
   + 'Contenido hablado → Voces → Polaco, y descarga una voz.';
 export const NO_SUPPORT_MESSAGE = 'Este navegador no admite síntesis de voz.';

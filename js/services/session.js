@@ -8,8 +8,13 @@ import { normalizeLoose } from './text.js';
 import { situationSteps } from './survival.js';
 import { masteryOf, masteryFill } from './mastery.js';
 import { weakTargets } from './conjugation.js';
+import { polishVoiceReady } from './speech.js';
+import { dayKey } from './stats.js';
+import { seededRng, interleave, dailyStatus, DAILY_SIZE, QUICK_SIZE } from './daily.js';
 
 export const MODES = {
+  daily: 'Reto del día',
+  quick: 'Sesión de 5 minutos',
   study: 'Sesión de estudio',
   review: 'Repaso',
   errors: 'Práctica de errores',
@@ -24,12 +29,14 @@ export const STEP_LABELS = {
   errors: 'Errores frecuentes',
   sentences: 'Construcción de frases',
   new: 'Contenido nuevo',
+  match: 'Emparejar',
+  listening: 'Escucha',
   transform: 'Transformación',
   conjugation: 'Conjugación',
   situation: 'Situación',
 };
 
-const LIMITS = { review: 6, retrieval: 3, errors: 3, sentences: 3, transform: 8 };
+const LIMITS = { review: 6, retrieval: 3, errors: 3, sentences: 3, transform: 8, match: 1 };
 const nowIso = (now) => new Date(now ?? Date.now()).toISOString();
 
 async function loadAll(db) {
@@ -39,20 +46,39 @@ async function loadAll(db) {
 
 const step = (name, exercise) => ({ step: name, exercise });
 
-function reviewSteps({ items, reviews, mistakes }, { limit, used, now, rng }) {
+const levelOf = (reviews, id) => masteryOf(reviews.find((r) => r.itemId === id)).level;
+
+/** Contexto de los ejercicios adaptativos: elementos para distractores y si hay voz para dictados. */
+const adaptive = ({ items }, { rng, voice }) => ({ pool: items.filter((i) => RECALL_TYPES.includes(i.type)), rng, voice });
+
+function reviewSteps(data, { limit, used, now, rng, voice }) {
+  const { items, reviews, mistakes } = data;
+  const reviewOf = new Map(reviews.map((r) => [r.itemId, r]));
   return buildDueQueue({ items, reviews, mistakes, now, limit, exclude: used }).map(({ item }) => {
     used.add(item.id);
-    return step('review', ex.recallExercise(item, rng() < 0.5 ? 'es-pl' : 'pl-es'));
+    return step('review', ex.adaptiveRecall(item, masteryOf(reviewOf.get(item.id)).level, adaptive(data, { rng, voice })));
   });
 }
 
-function retrievalSteps({ items }, { limit, used, rng }) {
+function retrievalSteps(data, { limit, used, rng, voice }) {
+  const { items, reviews } = data;
   const pool = ex.shuffle(items.filter((i) => i.status === 'learning' && RECALL_TYPES.includes(i.type)
     && ex.canRecall(i) && !used.has(i.id)), rng).slice(0, limit);
   return pool.map((item) => {
     used.add(item.id);
-    return step('retrieval', (item.type === 'verb' && ex.fillVerbExercise(item, rng)) || ex.recallExercise(item, 'pl-es'));
+    return step('retrieval', (item.type === 'verb' && ex.fillVerbExercise(item, rng))
+      || ex.adaptiveRecall(item, levelOf(reviews, item.id), adaptive(data, { rng, voice })));
   });
+}
+
+/** Un ejercicio de emparejar con vocabulario que aún se está aprendiendo (si hay al menos 4 pares distintos). */
+function matchSteps({ items }, { limit, used, rng }) {
+  if (limit < 1) return [];
+  const pool = items.filter((i) => i.type === 'word' && (i.status === 'learning' || i.status === 'pending') && ex.canRecall(i) && !used.has(i.id));
+  const e = ex.matchExercise(pool, rng);
+  if (!e) return [];
+  e.itemIds.forEach((id) => used.add(id));
+  return [step('match', e)];
 }
 
 function errorSteps({ mistakes, byId }, { limit, used, rng }) {
@@ -142,12 +168,40 @@ export function newSteps({ items }, { limit, used }) {
     .map((i) => { used.add(i.id); return step('new', ex.learnCard(i)); });
 }
 
+/** Un dictado con una palabra que ya se estudia (solo si hay voz polaca; si no, no hay paso). */
+function listeningSteps({ items }, { limit, used, rng, voice }) {
+  if (!voice || limit < 1) return [];
+  const pool = ex.shuffle(items.filter((i) => RECALL_TYPES.includes(i.type) && i.type !== 'situation' && i.status !== 'pending' && ex.canRecall(i) && !used.has(i.id)), rng);
+  for (const item of pool) {
+    const e = ex.dictationExercise(item);
+    if (e) { used.add(item.id); return [step('listening', e)]; }
+  }
+  return [];
+}
+
+/** Sesión breve: unos 8 pasos mezclando repaso, errores, frases y conjugación (con tope duro). */
+function quickSteps(data, o) {
+  const steps = interleave([reviewSteps(data, o(4)), errorSteps(data, o(2)), retrievalSteps(data, o(2)),
+    sentenceSteps(data, o(1)), conjugationSteps(data, o(1), {})]).slice(0, QUICK_SIZE);
+  return steps.length ? steps : newSteps(data, o(3));
+}
+
+/** Reto del día: 5 preguntas, una de cada tipo cuando hay datos, siempre las mismas para la misma fecha. */
+function dailySteps(data, o) {
+  const steps = interleave([reviewSteps(data, o(2)), errorSteps(data, o(1)), conjugationSteps(data, o(1), {}),
+    listeningSteps(data, o(1)), sentenceSteps(data, o(1))]).slice(0, DAILY_SIZE);
+  if (steps.length < DAILY_SIZE) steps.push(...interleave([retrievalSteps(data, o(DAILY_SIZE)), reviewSteps(data, o(DAILY_SIZE))]).slice(0, DAILY_SIZE - steps.length));
+  return steps.length ? steps : newSteps(data, o(3));
+}
+
 /** Construye la cola de pasos según el modo. No guarda nada. */
-export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak } = {}) {
+export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak, voice = false } = {}) {
   const data = await loadAll(db);
   const used = new Set();
-  const o = (limit) => ({ limit, used, now, rng });
+  const o = (limit) => ({ limit, used, now, rng, voice });
   switch (mode) {
+    case 'quick': return quickSteps(data, o);
+    case 'daily': { const drng = seededRng(dayKey(now)); return dailySteps(data, (limit) => ({ limit, used, now, rng: drng, voice })); }
     case 'review': return reviewSteps(data, o(15));
     case 'errors': return errorSteps(data, o(10));
     case 'sentences': return sentenceSteps(data, o(8));
@@ -157,6 +211,7 @@ export async function buildQueue(db, mode = 'study', { now = new Date(), rng = M
       ...reviewSteps(data, o(LIMITS.review)),
       ...errorSteps(data, o(LIMITS.errors)),
       ...retrievalSteps(data, o(LIMITS.retrieval)),
+      ...matchSteps(data, o(LIMITS.match)),
       ...sentenceSteps(data, o(LIMITS.sentences)),
       ...(newCount > 0 ? newSteps(data, o(newCount)) : []),
     ];
@@ -200,12 +255,18 @@ export async function saveListenSession(db, id, answers, { startedAt }) {
 
 /** Crea y guarda una sesión. Devuelve null si no hay nada que practicar. */
 export async function startSession(db, mode, opts = {}) {
-  const queue = await buildQueue(db, mode, opts);
+  if (mode === 'daily') {
+    const today = dailyStatus(await db.getAll('sessions'), opts.now);
+    if (today.state === 'doing') return today.session; // el reto de hoy se retoma, no se duplica
+    if (today.state === 'done') return null;
+  }
+  const queue = await buildQueue(db, mode, { voice: polishVoiceReady(), ...opts });
   if (!queue.length) return null;
   const startedAt = nowIso(opts.now);
   const session = {
     id: `ses-${new Date(startedAt).getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     mode, startedAt, updatedAt: startedAt, queue, index: 0, results: [],
+    ...(mode === 'daily' ? { dayKey: dayKey(opts.now ?? new Date()) } : {}),
   };
   await db.put('sessions', session);
   return session;

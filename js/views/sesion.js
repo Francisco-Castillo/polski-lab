@@ -1,13 +1,14 @@
 // Ejecución de una sesión de práctica (cualquier modo). El avance se guarda en cada respuesta.
 import { ctx } from '../app.js';
-import { h, add, clear, icon } from '../ui/dom.js';
+import { h, add, clear, icon, progressRing, countUp } from '../ui/dom.js';
 import { MISTAKE_LABELS, STATUS_LABELS, speakButton, audioPlayer, pronunciationCard, feedbackHead, vocabCard } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { checkAnswer, suggestMistakeCategory, detectionOf } from '../services/answers.js';
 import { getSettings } from '../services/settings.js';
 import { normalizeStrict } from '../services/text.js';
-import { submitAnswer, finishSession, addNewToSession, sessionSummary, STEP_LABELS } from '../services/session.js';
+import { shuffle } from '../services/exercises.js';
+import { submitAnswer, finishSession, addNewToSession, sessionSummary, startSession, STEP_LABELS } from '../services/session.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
 export default async function sesion(root, { params: [id] }) {
@@ -43,6 +44,8 @@ export default async function sesion(root, { params: [id] }) {
 
   async function render() {
     clear(root);
+    // Reinicia la animación de entrada del paso (solo CSS; con «reducir movimiento» queda sin efecto).
+    root.classList.remove('step-in'); void root.offsetWidth; root.classList.add('step-in');
     if (session.index >= session.queue.length) return renderSummary();
     root.append(header());
     const step = session.queue[session.index];
@@ -76,6 +79,7 @@ export default async function sesion(root, { params: [id] }) {
       return e.speak ? [audioPlayer(e.speak)] : [];
     };
     const usesTokens = Array.isArray(e.words) && e.words.length > 0;
+    const usesOptions = e.kind === 'choice' && Array.isArray(e.options);
     const answerArea = h('div');
     const feedback = h('div');
     let getAnswer;
@@ -83,23 +87,46 @@ export default async function sesion(root, { params: [id] }) {
 
     add(root,
       h('section', { class: 'q-card' },
-        e.direction === 'pl-es' ? h('div', { class: 'eyebrow' }, 'Escribe la traducción al español') : null,
-        e.direction === 'es-pl' ? h('div', { class: 'eyebrow' }, 'Escríbelo en polaco') : null,
+        e.direction === 'pl-es' ? h('div', { class: 'eyebrow' }, e.kind === 'choice' ? 'Elige la traducción al español' : 'Escribe la traducción al español') : null,
+        e.direction === 'es-pl' ? h('div', { class: 'eyebrow' }, e.kind === 'choice' ? 'Elige la traducción en polaco' : 'Escríbelo en polaco') : null,
+        e.kind === 'cloze' ? h('div', { class: 'eyebrow' }, 'Completa la palabra que falta') : null,
         h('div', { class: 'prompt' }, e.prompt, e.speak ? speakButton(e.speak) : null),
         e.hint ? h('div', { class: 'sub' }, e.hint) : null),
       answerArea, feedback);
 
-    if (usesTokens) {
+    if (e.kind === 'match') return renderMatch(e, answerArea, feedback);
+
+    if (usesOptions) {
+      const box = h('div', { class: 'options', role: 'group', 'aria-label': 'Opciones' });
+      const buttons = e.options.map((opt) => h('button', {
+        class: 'btn btn-big option', type: 'button', lang: e.lang,
+        onclick: () => {
+          const correct = e.answers.includes(opt);
+          lock();
+          buttons.forEach((b, i) => {
+            b.disabled = true;
+            if (e.answers.includes(e.options[i])) b.classList.add('ok');
+            else if (e.options[i] === opt) b.classList.add('bad');
+          });
+          const result = { correct, matched: e.answers[0] };
+          correct ? showCorrect(result, opt) : showWrong(result, opt);
+        },
+      }, opt));
+      box.append(...buttons);
+      answerArea.append(box);
+      getAnswer = () => '';
+    } else if (usesTokens) {
       const chosen = [];
+      let lastAdded = -1;
       const built = h('div', { class: 'built', 'aria-label': 'Tu frase' });
       const pool = h('div', { class: 'tokens' });
       const paint = () => {
         built.replaceChildren(...chosen.map((idx, pos) => h('button', {
-          class: 'token', type: 'button', onclick: () => { chosen.splice(pos, 1); paint(); },
+          class: `token${pos === lastAdded ? ' pop' : ''}`, type: 'button', onclick: () => { chosen.splice(pos, 1); lastAdded = -1; paint(); },
         }, e.words[idx])));
         pool.replaceChildren(...e.words.map((w, idx) => h('button', {
           class: `token ${chosen.includes(idx) ? 'used' : ''}`, type: 'button', disabled: chosen.includes(idx),
-          onclick: () => { chosen.push(idx); paint(); },
+          onclick: () => { chosen.push(idx); lastAdded = chosen.length - 1; paint(); },
         }, w)));
       };
       paint();
@@ -117,7 +144,7 @@ export default async function sesion(root, { params: [id] }) {
     }
 
     const actions = h('div', { class: 'btn-row' },
-      h('button', { class: 'btn btn-cta btn-big', onclick: () => check() }, 'Comprobar'),
+      usesOptions ? null : h('button', { class: 'btn btn-cta btn-big', onclick: () => check() }, 'Comprobar'),
       h('button', { class: 'btn btn-big', onclick: () => reveal() }, 'No lo sé'));
     answerArea.append(actions);
     input?.focus();
@@ -125,7 +152,7 @@ export default async function sesion(root, { params: [id] }) {
     function lock() {
       actions.remove();
       input?.setAttribute('readonly', '');
-      answerArea.querySelectorAll('.token').forEach((t) => t.setAttribute('disabled', ''));
+      answerArea.querySelectorAll('.token, .option').forEach((t) => t.setAttribute('disabled', ''));
     }
 
     function check() {
@@ -138,6 +165,7 @@ export default async function sesion(root, { params: [id] }) {
 
     function reveal() {
       lock();
+      answerArea.querySelectorAll('.option').forEach((b) => { if (e.answers.includes(b.textContent)) b.classList.add('ok'); });
       showWrong({ correct: false, skipped: true, matched: e.answers[0] }, '');
     }
 
@@ -148,19 +176,21 @@ export default async function sesion(root, { params: [id] }) {
         result.diacriticsMissing ? h('div', { class: 'answer-line' }, `Se escribe: ${result.matched}`) : null,
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
         afterAudio(result.matched)),
-      h('p', { class: 'muted small center' }, '¿Qué tan fácil fue?'),
-      h('div', { class: 'grade-row' }, [['hard', 'Difícil'], ['good', 'Bien'], ['easy', 'Fácil']].map(([r, label]) =>
-        h('button', { class: `btn btn-big ${r === 'good' ? 'btn-cta' : ''}`, onclick: () => save(() => submitAnswer(db, session, { result: r, userAnswer: given })) }, label))));
+      h('button', { class: 'btn btn-cta btn-block btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'good', userAnswer: given })) }, 'Bien'),
+      h('p', { class: 'muted small center' }, 'Si quieres, cuéntame cómo te fue:'),
+      h('div', { class: 'btn-row center' }, [['hard', 'Me costó'], ['easy', 'Fácil']].map(([r, label]) =>
+        h('button', { class: 'btn', onclick: () => save(() => submitAnswer(db, session, { result: r, userAnswer: given })) }, label))));
     }
 
     function showWrong(result, given) {
       const suggested = suggestMistakeCategory(result, e);
       let category = suggested;
       const catBox = h('div', { class: 'cat-grid', role: 'radiogroup', 'aria-label': 'Tipo de error' });
-      const paintCats = () => catBox.replaceChildren(...MISTAKE_CATEGORIES.map((c) => h('button', {
+      const catName = h('strong', {}, MISTAKE_LABELS[category]);
+      const paintCats = () => { catName.textContent = MISTAKE_LABELS[category]; catBox.replaceChildren(...MISTAKE_CATEGORIES.map((c) => h('button', {
         class: 'chip', type: 'button', role: 'radio', 'aria-pressed': String(c === category), 'aria-checked': String(c === category),
         onclick: () => { category = c; paintCats(); },
-      }, MISTAKE_LABELS[c])));
+      }, MISTAKE_LABELS[c]))); };
       paintCats();
       const others = e.answers.filter((a) => a !== result.matched);
       feedback.append(h('div', { class: 'card bad' },
@@ -171,11 +201,54 @@ export default async function sesion(root, { params: [id] }) {
         given ? h('div', { class: 'small' }, `Tu respuesta: ${given}`) : null,
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
         afterAudio(result.matched)),
-      h('p', { class: 'muted small' }, '¿Qué tipo de error fue? (toca para cambiarlo)'),
-      catBox,
+      h('details', { class: 'err-type' }, h('summary', { class: 'small muted' }, 'Tipo de error: ', catName, ' (cambiar)'), catBox),
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn btn-cta btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'again', userAnswer: given, category, detection: detectionOf(result, { suggested, chosen: category }) })) }, 'Continuar'),
         !result.skipped ? h('button', { class: 'btn', onclick: () => save(() => submitAnswer(db, session, { result: 'good', userAnswer: given })) }, 'Mi respuesta también era válida') : null));
+    }
+  }
+
+  /** Emparejar: toca una palabra y su traducción. Sin errores marcados: solo refuerza (nunca crea un error). */
+  function renderMatch(e, answerArea, feedback) {
+    const left = e.pairs.map((p) => ({ id: p.id, text: p.pl }));
+    const right = shuffle(e.pairs.map((p) => ({ id: p.id, text: p.es })));
+    let selected = null;
+    let mistakes = 0;
+    let done = 0;
+    const btns = new Map();
+    const make = (side, item) => {
+      const b = h('button', { class: 'btn btn-big match-btn', type: 'button', lang: side === 'l' ? 'pl' : 'es', onclick: () => pick(side, item, b) }, item.text);
+      btns.set(`${side}${item.id}`, b);
+      return b;
+    };
+    function pick(side, item, b) {
+      if (b.disabled) return;
+      if (side === 'l') {
+        selected?.b.classList.remove('sel');
+        selected = { item, b };
+        b.classList.add('sel');
+        return;
+      }
+      if (!selected) return toast('Primero toca una palabra en polaco.', { ms: 2500 });
+      if (selected.item.id === item.id) {
+        for (const x of [selected.b, b]) { x.classList.remove('sel'); x.classList.add('matched'); x.disabled = true; }
+        selected = null;
+        done += 1;
+        if (done === e.pairs.length) finish();
+      } else {
+        mistakes += 1;
+        for (const x of [selected.b, b]) { x.classList.add('miss'); setTimeout(() => x.classList.remove('miss'), 400); }
+        selected.b.classList.remove('sel');
+        selected = null;
+      }
+    }
+    answerArea.append(h('div', { class: 'match-grid' },
+      h('div', { class: 'match-col' }, left.map((i) => make('l', i))),
+      h('div', { class: 'match-col' }, right.map((i) => make('r', i)))));
+    function finish() {
+      const result = mistakes <= 1 ? 'good' : 'hard';
+      feedback.append(h('div', { class: 'card ok' }, feedbackHead('ok', mistakes ? `¡Listo! (${mistakes} ${mistakes === 1 ? 'intento fallido' : 'intentos fallidos'})` : '¡Todo emparejado!')),
+        h('button', { class: 'btn btn-cta btn-block btn-big', onclick: () => save(() => submitAnswer(db, session, { result })) }, 'Continuar'));
     }
   }
 
@@ -183,11 +256,19 @@ export default async function sesion(root, { params: [id] }) {
     if (!session.finishedAt) session = await finishSession(db, session);
     const s = sessionSummary(session);
     const n = getSettings().newItemsPerSession;
+    const missedIds = [...new Set(session.results.filter((r) => r.result === 'again' && r.itemId).map((r) => r.itemId))].slice(0, 5);
+    const missed = (await Promise.all(missedIds.map((id) => db.get('items', id)))).filter(Boolean);
+    const rightNum = h('div', { class: 'num' }, '0');
+    const wrongNum = h('div', { class: 'num' }, '0');
     root.append(
-      h('div', { class: 'page-head' }, h('h1', {}, '¡Sesión terminada!')),
+      h('div', { class: 'page-head' }, h('h1', {}, session.mode === 'daily' ? '¡Reto del día completado!' : '¡Sesión terminada!')),
+      h('div', { class: 'summary-ring' }, progressRing(s.right, s.total || 1, { size: 132, stroke: 12 }),
+        h('div', { class: 'ring-center' }, h('div', { class: 'ring-num' }, String(s.right)), h('div', { class: 'ring-of' }, `de ${s.total}`))),
       h('div', { class: 'tiles' },
-        h('div', { class: 'tile' }, h('div', { class: 'num' }, String(s.right)), 'bien'),
-        h('div', { class: 'tile' }, h('div', { class: 'num' }, String(s.wrong)), 'para reforzar')),
+        h('div', { class: 'tile' }, rightNum, 'bien'),
+        h('div', { class: 'tile' }, wrongNum, 'para reforzar')),
+      missed.length ? h('div', { class: 'card flat' }, h('strong', {}, 'Para reforzar'),
+        h('ul', { class: 'err-list' }, missed.map((i) => h('li', {}, h('span', { class: 'pl', lang: 'pl' }, i.pl), i.es ? ` · ${i.es}` : '')))) : null,
       s.wrong ? h('p', { class: 'muted' }, 'Tus errores quedaron registrados y volverán a aparecer en tus prácticas.') : h('p', { class: 'muted' }, 'Muy bien. La constancia importa más que la cantidad.'),
       h('div', { class: 'btn-row' },
         session.mode === 'study' && n > 0 && !session.queue.some((q) => q.step === 'new')
@@ -196,7 +277,14 @@ export default async function sesion(root, { params: [id] }) {
             if (!next) return toast('No hay contenido nuevo pendiente en tu biblioteca.');
             session = next; render();
           } }, `Añadir ${n} elementos nuevos`) : null,
+        ['quick', 'daily'].includes(session.mode)
+          ? h('button', { class: 'btn', onclick: async () => {
+            const next = await startSession(db, 'quick');
+            if (next) go(`/sesion/${encodeURIComponent(next.id)}`); else toast('No hay nada más para practicar ahora.');
+          } }, 'Una más (5 min)') : null,
         h('button', { class: 'btn btn-cta', onclick: () => go('/inicio') }, 'Terminar')));
+    countUp(rightNum, s.right);
+    countUp(wrongNum, s.wrong);
   }
 
   await render();

@@ -2,6 +2,22 @@
 
 ## [Sin publicar]
 
+### Evolución interactiva — E3: sesión de 5 minutos y reto del día
+- **Sesión de 5 minutos** (`quick`): unas 8 preguntas mezcladas (repaso, errores, recuperación, frases y conjugación), con tope duro.
+- **Reto del día** (`daily`): 5 preguntas fijadas por la fecha local (un repaso, un error, una conjugación, una escucha si hay voz polaca y una frase). Se retoma si quedó a medias y no se repite al terminarlo; sin racha ni avisos. Guarda `dayKey` en la sesión.
+- Inicio: bloque «Hoy» con ambos (no suma otro botón coral); ambos aparecen también en Practicar. Al terminar, «Una más (5 min)».
+- Sin cambios de IndexedDB ni de `schemaVersion` (nuevos valores de `mode`, documentados). Pruebas nuevas y de interfaz. Service Worker `v33`.
+
+### Evolución interactiva — E2: nuevos ejercicios
+- **Elegir** la traducción entre 4 opciones (distractores de la propia biblioteca, mismo tipo y categoría primero; nunca sinónimos ni la misma traducción), **emparejar** 5 palabras con su traducción (refuerza, nunca crea errores), **completar** la palabra en uno de sus ejemplos (solo si aparece tal cual) y **dictado** (solo si el dispositivo tiene voz polaca).
+- **Selección por dominio**: lo nuevo, olvidado o en aprendizaje se practica eligiendo; lo consolidado o dominado, escribiendo (a veces completando o con dictado). Las sesiones de estudio incluyen un emparejar cuando hay 4 palabras en aprendizaje libres.
+- Sin cambios de IndexedDB ni de `schemaVersion`: los nuevos `kind` viven solo en la cola de la sesión (documentado en DATA_FORMAT.md). Pruebas nuevas en `tests/interactivos.test.js` y la prueba de interfaz recorre elegir y emparejar. Service Worker `v32`.
+
+### Evolución interactiva — E1: fluidez
+- Transición de entrada entre pasos, fichas del constructor con «pop» al colocarse, sacudida en el error y check animado en el acierto, anillo que se dibuja. Todo con CSS y respetando «reducir movimiento».
+- Menos toques: tras un acierto, «Bien» es el botón principal y «Me costó»/«Fácil» son opcionales; el tipo de error se sugiere y se cambia desde un bloque plegado.
+- Fin de sesión: anillo y contadores animados, y los elementos que fallaste. Sin cambios de datos. Service Worker `v31`.
+
 ### Inicio
 - Pequeña bandera de Polonia junto al nombre en la cabecera de Inicio (SVG propio, sin emojis). Service Worker `v30`.
 

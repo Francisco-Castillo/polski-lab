@@ -9,6 +9,7 @@ import { weekProgress } from '../services/goals.js';
 import { computeStats } from '../services/stats.js';
 import { getSettings } from '../services/settings.js';
 import { getUnfinishedSession, abandonSession, startSession, modeLabel } from '../services/session.js';
+import { dailyStatus, DAILY_SIZE } from '../services/daily.js';
 import { backupReminder } from '../services/backups.js';
 import { inboxCount } from '../services/inbox.js';
 import { greeting, masterySummary, recommendNext, topMistakeCategories } from '../services/dashboard.js';
@@ -95,6 +96,18 @@ export default async function inicio(root) {
   root.append(hero);
 
   const grid = h('div', { class: 'dash-grid' });
+  // Hoy: el reto del día (sin racha ni presión) y una sesión breve.
+  const daily = dailyStatus(sessions);
+  const dailyLabel = { todo: `${DAILY_SIZE} preguntas nuevas hoy`, doing: 'Lo dejaste a medias', done: 'Completado hoy ✓' }[daily.state];
+  grid.append(h('div', { class: 'card wide today' }, h('h2', {}, 'Hoy'),
+    h('div', { class: 'today-row' },
+      h('span', { class: 'ico', 'aria-hidden': 'true' }, icon('star', 20)),
+      h('div', { class: 'grow' }, h('strong', {}, 'Reto del día'), h('div', { class: 'muted small' }, dailyLabel)),
+      daily.state === 'done' ? null : h('button', { class: 'btn', onclick: () => launch('daily') }, daily.state === 'doing' ? 'Continuar' : 'Empezar')),
+    h('div', { class: 'today-row' },
+      h('span', { class: 'ico', 'aria-hidden': 'true' }, icon('timer', 20)),
+      h('div', { class: 'grow' }, h('strong', {}, 'Sesión de 5 minutos'), h('div', { class: 'muted small' }, 'Unas 8 preguntas mezcladas')),
+      h('button', { class: 'btn', onclick: () => launch('quick') }, 'Empezar'))));
   const week = weekCard(weekProgress({ sessions, journal, items }, settings.goals));
   if (week) grid.append(Object.assign(week, { className: `${week.className} wide` }));
 

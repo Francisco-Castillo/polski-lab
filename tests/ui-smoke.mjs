@@ -62,7 +62,7 @@ await visit('/inicio');
 check(text().includes('Empieza tu biblioteca'), 'Inicio vacío invita a importar');
 check(view.querySelector('.hero .btn-cta')?.textContent === 'Importar aprendizaje' && view.querySelectorAll('.btn-cta').length === 1, 'Primer uso: el botón coral es importar aprendizaje');
 check(nav.querySelectorAll('.nav-inner a').length === 5 && !nav.hidden, 'Barra inferior con 5 pestañas');
-check(nav.querySelector('.nav-brand')?.textContent.includes('Polski Lab') && nav.querySelectorAll('.nav-extra a').length === 6, 'La navegación incluye la marca y los accesos secundarios (visibles en escritorio)');
+check(nav.querySelector('.nav-brand')?.textContent.includes('Polski Lab') && nav.querySelectorAll('.nav-extra a').length === 7, 'La navegación incluye la marca y los accesos secundarios (visibles en escritorio)');
 check([...nav.querySelectorAll('.nav-inner a')].every((a) => a.querySelector('svg') && a.querySelector('span').textContent.length > 2), 'Cada pestaña lleva icono y etiqueta');
 check(view.querySelector('h1 .brand .logo-mark') && view.querySelector('h1').textContent.includes('Polski Lab'), 'Inicio muestra la marca con el nombre');
 
@@ -111,10 +111,15 @@ await visit('/biblioteca/nuevo');
 view.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true, bubbles: true })); await sleep(80);
 check(view.querySelector('.card.bad'), 'Formulario muestra errores de validación');
 
+// Inicio: bloque «Hoy» con el reto y la sesión breve, sin sumar otro botón coral
+await visit('/inicio');
+check(text().includes('Reto del día') && text().includes('Sesión de 5 minutos') && view.querySelectorAll('.btn-cta').length === 1, 'Inicio: «Hoy» ofrece el reto del día y 5 minutos (un solo botón coral)');
+
 // Sesión completa: acierta, falla y usa fichas
 await visit('/practicar');
-check(text().includes('Sesión de estudio') && text().includes('Constructor de frases'), 'Practicar ofrece los 4 modos');
-btn('Empezar', view).click(); await sleep(150);
+check(text().includes('Reto del día') && text().includes('Sesión de 5 minutos') && text().includes('Sesión de estudio') && text().includes('Constructor de frases'), 'Practicar ofrece el reto, la sesión breve y los demás modos');
+// La sesión de estudio es la tarjeta con el botón coral.
+view.querySelector('.card .btn-cta').click(); await sleep(150);
 check(location.hash.startsWith('#/sesion/') && nav.hidden, 'La sesión abre a pantalla completa (sin barra inferior)');
 const sid = decodeURIComponent(location.hash.split('/')[2]);
 let steps = 0; let wrongGiven = 0; let fbOk = false; let fbBad = false; let learnSeen = false; let qSeen = false;
@@ -133,6 +138,23 @@ for (let guard = 0; guard < 40 && !text().includes('Sesión terminada'); guard++
         const tok = [...view.querySelectorAll('.tokens .token')].find((t) => t.textContent === w && !t.disabled && !used.has(t));
         tok.click(); used.add(tok);
       }
+    } else if (e.kind === 'match') {
+      // Emparejar: se toca cada palabra y su traducción; termina con «Continuar» y nunca crea un error.
+      for (const p of e.pairs) {
+        [...view.querySelectorAll('.match-col:first-child .match-btn')].find((b) => b.textContent === p.pl).click();
+        [...view.querySelectorAll('.match-col:last-child .match-btn')].find((b) => b.textContent === p.es).click();
+      }
+      check(view.querySelector('.card.ok') && view.querySelectorAll('.btn-cta').length === 1, 'Emparejar: al terminar hay «Continuar»');
+      btn('Continuar', view).click(); await sleep(80); steps++; continue;
+    } else if (e.kind === 'choice') {
+      // Elegir: la respuesta se da al tocar la opción (correcta o no).
+      const opts = [...view.querySelectorAll('.options .option')];
+      check(opts.length === 4, 'Elegir: cuatro opciones');
+      (wrong ? opts.find((o) => !e.answers.includes(o.textContent)) : opts.find((o) => e.answers.includes(o.textContent))).click();
+      await sleep(20);
+      if (view.querySelector('.card.ok')) btn('Bien', view).click();
+      else { wrongGiven++; btn('Continuar', view).click(); }
+      steps++; await sleep(80); continue;
     } else view.querySelector('input.answer-input').value = wrong ? 'zzz' : e.answers[0].toLowerCase();
     if (!qSeen) { qSeen = true; check(view.querySelector('.q-card .prompt') && view.querySelectorAll('.btn-cta').length === 1 && view.querySelector('.btn-cta').textContent === 'Comprobar', 'Pregunta destacada y botón coral «Comprobar»'); }
     btn('Comprobar', view).click(); await sleep(20);
@@ -286,11 +308,13 @@ await visit('/practicar');
 check(text().includes('Sonidos polacos'), 'Practicar ofrece el entrenamiento de sonidos');
 await visit('/sonidos');
 check(view.querySelectorAll('.cat-grid a').length === 15, 'Lista de los 15 sonidos');
-check(text().includes('1 de 15 sonidos tienen contenido'), 'Indica cuántos sonidos tienen contenido');
+check(text().includes('6 de 15 sonidos tienen contenido'), 'Indica cuántos sonidos tienen contenido');
 await visit('/sonidos/' + encodeURIComponent('ś'));
 check(text().includes('Texto de prueba del sonido.') && text().includes('środa'), 'Detalle de un sonido con su contenido');
-await visit('/sonidos/' + encodeURIComponent('ą'));
+await visit('/sonidos/' + encodeURIComponent('sz'));
 check(text().includes('Aún no hay contenido'), 'Un sonido sin contenido lo dice');
+await visit('/sonidos/' + encodeURIComponent('ą'));
+check(!text().includes('Aún no hay contenido') && view.querySelectorAll('.list .row button').length === 3, 'Un sonido con grabaciones no dice «sin contenido» y las lista');
 await visit('/sonidos');
 btn('Empezar', view).click(); await sleep(120);
 check(location.hash === '#/sonidos/escuchar' && view.querySelectorAll('.listen-options button').length === 2, 'Escuchar y elegir presenta dos opciones');

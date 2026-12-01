@@ -48,7 +48,7 @@ export function itemArea(item) {
 }
 
 function eventArea(ex, item) {
-  if (ex.kind === 'listen') return 'comprension';
+  if (ex.kind === 'listen' || ex.kind === 'dictation') return 'comprension';
   if (ex.transform === 'pronoun' || ex.transform === 'tense') return 'conjugaciones';
   if (ex.kind === 'fill' && ex.defaultCategory === 'conjugacion') return 'conjugaciones';
   if (ex.transform === 'number') return 'vocabulario';
