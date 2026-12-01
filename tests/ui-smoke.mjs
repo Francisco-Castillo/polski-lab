@@ -115,6 +115,8 @@ check(view.querySelector('.card.bad'), 'Formulario muestra errores de validació
 await visit('/inicio');
 check(text().includes('Reto del día') && text().includes('Sesión de 5 minutos') && view.querySelectorAll('.btn-cta').length === 1, 'Inicio: «Hoy» ofrece el reto del día y 5 minutos (un solo botón coral)');
 
+check(view.querySelectorAll('.week-strip .wk-day').length === 7 && text().includes('Tu semana'), 'Inicio: «Tu semana» con los 7 días');
+
 // Sesión completa: acierta, falla y usa fichas
 await visit('/practicar');
 check(text().includes('Reto del día') && text().includes('Sesión de 5 minutos') && text().includes('Sesión de estudio') && text().includes('Constructor de frases'), 'Practicar ofrece el reto, la sesión breve y los demás modos');
@@ -163,6 +165,7 @@ for (let guard = 0; guard < 40 && !text().includes('Sesión terminada'); guard++
       btn('Bien', view).click();
     } else {
       if (!fbBad) { fbBad = true; check(view.querySelector('.card.bad .fb-head svg') && view.querySelector('.card.bad .fb-head strong') && view.querySelectorAll('.btn-cta').length === 1 && view.querySelector('.btn-cta').textContent === 'Continuar', 'Error: icono + texto y un único botón coral («Continuar»)'); }
+      if (view.querySelector('.built .token') && !globalThis.__markChecked) { globalThis.__markChecked = true; check(view.querySelector('.built .token.right, .built .token.wrong') && view.querySelector('.token-tools button[aria-pressed]'), 'Fallo con fichas: se marcan las bien/mal colocadas y hay opción de oír cada palabra'); }
       wrongGiven++; btn('Continuar', view).click();
     }
     steps++;
@@ -177,7 +180,7 @@ btn('Terminar', view).click(); await sleep(100);
 await visit('/errores');
 check(text().includes('Por categoría') && text().includes('Historial'), 'Errores: resumen e historial');
 await visit('/progreso');
-check(text().includes('Últimos 7 días') && text().includes('Copia de seguridad'), 'Progreso renderiza estadísticas');
+check(text().includes('Tu actividad') && view.querySelectorAll('.hm-col').length === 5 && view.querySelectorAll('.heatmap .hm-cell').length === 35 && text().includes('Repasos de los últimos 7 días') && text().includes('Copia de seguridad'), 'Progreso renderiza estadísticas y el mapa de actividad (5 semanas × 7 días)');
 await visit('/exportar');
 check(text().includes('Backup completo') && text().includes('CSV'), 'Exportar ofrece backup, JSON, CSV y Markdown');
 await visit('/ajustes');

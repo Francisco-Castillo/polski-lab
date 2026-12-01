@@ -2,7 +2,8 @@
 // coral; debajo, lo que importa (objetivo semanal, repasos, errores, progreso) y accesos rápidos.
 import { ctx } from '../app.js';
 import { h, icon, progressRing, flagPL } from '../ui/dom.js';
-import { MISTAKE_LABELS, weekCard, brand } from '../ui/components.js';
+import { MISTAKE_LABELS, weekCard, brand, weekStrip } from '../ui/components.js';
+import { weekActivity, activitySummary } from '../services/activity.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { weekProgress } from '../services/goals.js';
@@ -108,6 +109,14 @@ export default async function inicio(root) {
       h('span', { class: 'ico', 'aria-hidden': 'true' }, icon('timer', 20)),
       h('div', { class: 'grow' }, h('strong', {}, 'Sesión de 5 minutos'), h('div', { class: 'muted small' }, 'Unas 8 preguntas mezcladas')),
       h('button', { class: 'btn', onclick: () => launch('quick') }, 'Empezar'))));
+  // Tu semana: actividad real (de las sesiones), sin metas ni presión.
+  const wk = weekActivity(sessions);
+  const act = activitySummary(wk);
+  grid.append(h('div', { class: 'card wide' }, h('h2', {}, 'Tu semana'), weekStrip(wk),
+    h('p', { class: 'muted small' }, act.weekDays
+      ? `Hoy: ${act.todayAnswers} ${act.todayAnswers === 1 ? 'respuesta' : 'respuestas'}${act.todayMinutes ? ` · unos ${act.todayMinutes} min` : ''}. Esta semana: ${act.weekAnswers} en ${act.weekDays} ${act.weekDays === 1 ? 'día' : 'días'}.`
+      : 'Todavía no hay actividad esta semana. Cualquier práctica, aunque sea breve, cuenta.'),
+    h('a', { href: '#/progreso' }, 'Ver actividad y progreso')));
   const week = weekCard(weekProgress({ sessions, journal, items }, settings.goals));
   if (week) grid.append(Object.assign(week, { className: `${week.className} wide` }));
 

@@ -144,15 +144,39 @@ export function adaptiveRecall(item, level, { pool = [], rng = Math.random, voic
   return recallExercise(item, direction);
 }
 
-/** Ordenar las palabras de una frase de al menos 3 palabras. */
-export function orderExercise(item, rng = Math.random) {
+const stripPunct = (w) => w.replace(/^[¿¡"„(]+|[.,!?;:")”]+$/g, '');
+
+/**
+ * Palabras de relleno para ordenar una frase: palabras reales de otras frases de la biblioteca que no estén en
+ * esta (sin puntuación). Si no hay suficientes, devuelve menos (o ninguna): nunca se inventan palabras.
+ */
+export function distractorWords(item, pool, count, rng = Math.random) {
+  if (!count) return [];
+  const own = new Set(item.pl.split(/\s+/).map((w) => norm(stripPunct(w))));
+  const seen = new Set();
+  const candidates = [];
+  for (const other of pool) {
+    if (other.id === item.id || !other.pl) continue;
+    for (const raw of other.pl.split(/\s+/)) {
+      const w = stripPunct(raw);
+      const k = norm(w);
+      if (w.length < 2 || own.has(k) || seen.has(k)) continue;
+      seen.add(k); candidates.push(w);
+    }
+  }
+  return shuffle(candidates, rng).slice(0, count);
+}
+
+/** Ordenar las palabras de una frase de al menos 3 palabras (opcionalmente con palabras de más que sobran). */
+export function orderExercise(item, rng = Math.random, { distractors = 0, pool = [] } = {}) {
   const words = item.pl.trim().split(/\s+/);
   if (words.length < 3) return null;
-  let shuffled = shuffle(words, rng);
-  for (let tries = 0; tries < 5 && shuffled.join(' ') === words.join(' '); tries++) shuffled = shuffle(words, rng);
+  const extra = distractorWords(item, pool, distractors, rng);
+  let shuffled = shuffle([...words, ...extra], rng);
+  for (let tries = 0; tries < 5 && !extra.length && shuffled.join(' ') === words.join(' '); tries++) shuffled = shuffle(words, rng);
   return {
     kind: 'order', itemId: item.id, lang: 'pl', defaultCategory: 'orden',
-    prompt: item.es ?? '', words: shuffled, answers: [item.pl],
+    prompt: item.es ?? '', words: shuffled, answers: [item.pl], ...(extra.length ? { distractors: extra } : {}),
   };
 }
 

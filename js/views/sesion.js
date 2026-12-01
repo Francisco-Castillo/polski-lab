@@ -1,15 +1,25 @@
 // Ejecución de una sesión de práctica (cualquier modo). El avance se guarda en cada respuesta.
 import { ctx } from '../app.js';
 import { h, add, clear, icon, progressRing, countUp } from '../ui/dom.js';
-import { MISTAKE_LABELS, STATUS_LABELS, speakButton, audioPlayer, pronunciationCard, feedbackHead, vocabCard } from '../ui/components.js';
+import { MISTAKE_LABELS, STATUS_LABELS, playOptions, speakButton, audioPlayer, pronunciationCard, feedbackHead, vocabCard } from '../ui/components.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { checkAnswer, suggestMistakeCategory, detectionOf } from '../services/answers.js';
-import { getSettings } from '../services/settings.js';
+import { getSettings, saveSettings } from '../services/settings.js';
+import { speak } from '../services/speech.js';
 import { normalizeStrict } from '../services/text.js';
 import { shuffle } from '../services/exercises.js';
 import { submitAnswer, finishSession, addNewToSession, sessionSummary, startSession, STEP_LABELS } from '../services/session.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
+
+/** Anima `el` desde la posición `from` (un DOMRect) hasta donde está ahora. Sin Web Animations o con movimiento reducido, no hace nada. */
+function flyFrom(el, from) {
+  if (!el?.animate || !from || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  const to = el.getBoundingClientRect();
+  const dx = from.left - to.left; const dy = from.top - to.top;
+  if (!dx && !dy) return;
+  el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' });
+}
 
 export default async function sesion(root, { params: [id] }) {
   const { db } = ctx;
@@ -84,6 +94,7 @@ export default async function sesion(root, { params: [id] }) {
     const feedback = h('div');
     let getAnswer;
     let input = null;
+    let markTokens = null;
 
     add(root,
       h('section', { class: 'q-card' },
@@ -117,21 +128,41 @@ export default async function sesion(root, { params: [id] }) {
       getAnswer = () => '';
     } else if (usesTokens) {
       const chosen = [];
-      let lastAdded = -1;
+      let fly = null; // { key, rect }: de dónde sale la ficha que se acaba de mover (para animarla)
+      let soundOn = getSettings().tokenAudio === true;
       const built = h('div', { class: 'built', 'aria-label': 'Tu frase' });
       const pool = h('div', { class: 'tokens' });
+      const say = (w) => { if (soundOn) speak(w.replace(/[.,!?;:¿¡]/g, ''), playOptions()).catch(() => {}); };
       const paint = () => {
         built.replaceChildren(...chosen.map((idx, pos) => h('button', {
-          class: `token${pos === lastAdded ? ' pop' : ''}`, type: 'button', onclick: () => { chosen.splice(pos, 1); lastAdded = -1; paint(); },
+          class: 'token', type: 'button', dataset: { idx },
+          onclick: (ev) => { fly = { key: `p${idx}`, rect: ev.currentTarget.getBoundingClientRect() }; chosen.splice(pos, 1); paint(); },
         }, e.words[idx])));
         pool.replaceChildren(...e.words.map((w, idx) => h('button', {
-          class: `token ${chosen.includes(idx) ? 'used' : ''}`, type: 'button', disabled: chosen.includes(idx),
-          onclick: () => { chosen.push(idx); lastAdded = chosen.length - 1; paint(); },
+          class: `token ${chosen.includes(idx) ? 'used' : ''}`, type: 'button', disabled: chosen.includes(idx), dataset: { idx },
+          onclick: (ev) => { fly = { key: `b${idx}`, rect: ev.currentTarget.getBoundingClientRect() }; say(w); chosen.push(idx); paint(); },
         }, w)));
+        if (fly) {
+          // La ficha viaja desde donde estaba hasta su nuevo sitio (solo transform; sin movimiento reducido no hace nada).
+          const dest = fly.key[0] === 'b' ? built.querySelector(`[data-idx="${fly.key.slice(1)}"]`) : pool.querySelector(`[data-idx="${fly.key.slice(1)}"]`);
+          flyFrom(dest, fly.rect);
+          fly = null;
+        }
       };
       paint();
       getAnswer = () => chosen.map((i) => e.words[i]).join(' ');
-      answerArea.append(built, pool);
+      // Tras fallar, cada ficha colocada se marca como bien o mal colocada respecto a la respuesta más parecida.
+      markTokens = () => {
+        const best = e.answers.map((a) => a.split(' ')).sort((a, b) => hits(b) - hits(a))[0] ?? [];
+        function hits(words) { return chosen.filter((idx, pos) => normalizeStrict(e.words[idx]) === normalizeStrict(words[pos] ?? '')).length; }
+        [...built.children].forEach((b, pos) => b.classList.add(normalizeStrict(e.words[chosen[pos]]) === normalizeStrict(best[pos] ?? '') ? 'right' : 'wrong'));
+      };
+      const soundBtn = h('button', {
+        class: 'btn btn-sm', type: 'button', 'aria-pressed': String(soundOn),
+        onclick: () => { soundOn = !soundOn; saveSettings({ tokenAudio: soundOn }); soundBtn.setAttribute('aria-pressed', String(soundOn)); },
+      }, icon('sound', 18), ' Oír cada palabra');
+      answerArea.append(built, pool, h('div', { class: 'token-tools' }, soundBtn,
+        e.distractors?.length ? h('span', { class: 'muted small' }, `Sobra${e.distractors.length > 1 ? 'n' : ''} ${e.distractors.length} ${e.distractors.length > 1 ? 'palabras' : 'palabra'}.`) : null));
     } else {
       input = h('input', {
         type: 'text', class: 'answer-input', lang: e.lang, autocomplete: 'off', autocapitalize: 'off',
@@ -183,6 +214,7 @@ export default async function sesion(root, { params: [id] }) {
     }
 
     function showWrong(result, given) {
+      if (!result.skipped) markTokens?.();
       const suggested = suggestMistakeCategory(result, e);
       let category = suggested;
       const catBox = h('div', { class: 'cat-grid', role: 'radiogroup', 'aria-label': 'Tipo de error' });
@@ -200,6 +232,7 @@ export default async function sesion(root, { params: [id] }) {
         h('div', { class: 'answer-line' }, result.matched),
         given ? h('div', { class: 'small' }, `Tu respuesta: ${given}`) : null,
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
+        markTokens && !result.skipped ? h('div', { class: 'small muted' }, 'Las fichas en rojo no están en su sitio.') : null,
         afterAudio(result.matched)),
       h('details', { class: 'err-type' }, h('summary', { class: 'small muted' }, 'Tipo de error: ', catName, ' (cambiar)'), catBox),
       h('div', { class: 'btn-row' },

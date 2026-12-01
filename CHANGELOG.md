@@ -2,6 +2,18 @@
 
 ## [Sin publicar]
 
+### Evolución interactiva — E5: constructor de frases
+- **Palabras de más** al ordenar frases que ya dominas (1 o 2, tomadas de otras frases de tu biblioteca, sin puntuación ni repetir las de la frase; nunca se inventan). Lo que aún estás aprendiendo se ordena sin distractores.
+- **Las fichas viajan** desde su sitio hasta la frase y de vuelta (animación de transform; sin efecto con «reducir movimiento»).
+- **Al fallar**, cada ficha se marca como bien o mal colocada respecto a la respuesta más parecida.
+- **«Oír cada palabra»**: al tocar una ficha suena (apagado por defecto; se recuerda en este dispositivo, no viaja en los backups).
+- Sin cambios de IndexedDB ni del formato (`distractors` es un campo opcional del ejercicio dentro de la sesión). Pruebas nuevas. Service Worker `v35`.
+
+### Evolución interactiva — E4: actividad real
+- **«Tu semana»** en Inicio: una burbuja por día (lunes a domingo), hoy resaltado, con las respuestas de hoy y de la semana y los minutos activos estimados.
+- **«Tu actividad»** en Progreso: mapa de 5 semanas (columnas) × 7 días con intensidad por respuestas y leyenda, con texto accesible por día. «Últimos 7 días» pasa a llamarse «Repasos de los últimos 7 días» (sigue igual, basado en el historial de repasos).
+- Todo se calcula desde las respuestas de las sesiones (`results[].at`), sin guardar datos nuevos ni puntos. Las sesiones anteriores a esta versión también cuentan. Pruebas nuevas (incluido el cambio de hora). Service Worker `v34`.
+
 ### Evolución interactiva — E3: sesión de 5 minutos y reto del día
 - **Sesión de 5 minutos** (`quick`): unas 8 preguntas mezcladas (repaso, errores, recuperación, frases y conjugación), con tope duro.
 - **Reto del día** (`daily`): 5 preguntas fijadas por la fecha local (un repaso, un error, una conjugación, una escucha si hay voz polaca y una frase). Se retoma si quedó a medias y no se repite al terminarlo; sin racha ni avisos. Guarda `dayKey` en la sesión.

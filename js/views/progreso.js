@@ -1,6 +1,7 @@
 import { ctx } from '../app.js';
 import { h, add } from '../ui/dom.js';
-import { pageHead, STATUS_LABELS, MISTAKE_LABELS, hbars } from '../ui/components.js';
+import { pageHead, STATUS_LABELS, MISTAKE_LABELS, hbars, heatmapGrid } from '../ui/components.js';
+import { heatmap, weekActivity, activitySummary } from '../services/activity.js';
 import { progressRing } from '../ui/dom.js';
 import { masterySummary } from '../services/dashboard.js';
 import { computeStats } from '../services/stats.js';
@@ -10,7 +11,7 @@ const WEEKDAYS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 
 export default async function progreso(root) {
   const { db } = ctx;
-  const [items, reviews, mistakes] = await Promise.all(['items', 'reviews', 'mistakes'].map((s) => db.getAll(s)));
+  const [items, reviews, mistakes, sessions] = await Promise.all(['items', 'reviews', 'mistakes', 'sessions'].map((s) => db.getAll(s)));
   const s = computeStats({ items, reviews, mistakes, lastBackupAt: getSettings().lastBackupAt });
   const maxDay = Math.max(1, ...s.last7.map((d) => d.count));
   const tile = (num, label) => h('div', { class: 'tile' }, h('div', { class: 'num' }, String(num)), h('div', { class: 'muted small' }, label));
@@ -32,8 +33,12 @@ export default async function progreso(root) {
         h('a', { class: 'btn btn-cta', href: '#/mapa' }, 'Mapa de conocimientos'),
         h('a', { class: 'btn', href: '#/objetivos' }, 'Objetivos semanales'),
         h('a', { class: 'btn', href: '#/informe' }, 'Informe para ChatGPT'))),
+    h('div', { class: 'card' }, h('h2', {}, 'Tu actividad'),
+      h('p', { class: 'muted small' }, 'Cada cuadro es un día (columnas = semanas, lunes arriba). Se calcula con las respuestas de tus sesiones; cuanto más oscuro, más respuestas.'),
+      heatmapGrid(heatmap(sessions)),
+      h('p', { class: 'muted small' }, (() => { const a = activitySummary(weekActivity(sessions)); return `Esta semana: ${a.weekAnswers} respuestas en ${a.weekDays} ${a.weekDays === 1 ? 'día' : 'días'}${a.weekMinutes ? ` · unos ${a.weekMinutes} min activos` : ''}.`; })())),
     h('div', { class: 'card' },
-      h('h2', {}, 'Últimos 7 días'),
+      h('h2', {}, 'Repasos de los últimos 7 días'),
       h('div', { class: 'bars', role: 'img', 'aria-label': `Repasos por día: ${s.last7.map((d) => d.count).join(', ')}` },
         s.last7.map((d) => h('div', { class: `bar ${d.count ? '' : 'zero'}`, style: `height:${(d.count / maxDay) * 100}%`, title: `${d.date}: ${d.count}` }))),
       h('div', { class: 'bar-labels' }, s.last7.map((d) => h('span', {}, WEEKDAYS[new Date(`${d.date}T12:00:00`).getDay()]))),

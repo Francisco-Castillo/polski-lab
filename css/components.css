@@ -347,3 +347,28 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .today-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .today-row + .today-row { border-top: 1px solid var(--border); }
 .today-row .ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: var(--primary-soft); color: var(--primary); }
+
+/* ---------- Actividad (E4) ---------- */
+.week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 6px; text-align: center; }
+.wk-day { display: grid; justify-items: center; gap: 4px; }
+.wk-dot { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--border-strong); color: var(--primary-ink); }
+.wk-day.on .wk-dot { background: var(--primary); border-color: var(--primary); animation: pop 300ms var(--ease); }
+.wk-day.today .wk-dot { box-shadow: 0 0 0 3px var(--primary-soft); border-color: var(--primary); }
+.wk-day.future { opacity: .45; }
+.wk-lbl { font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
+.heatmap { display: flex; gap: 6px; justify-content: center; margin: 10px 0; }
+.hm-col { display: grid; gap: 6px; }
+.hm-cell { width: 28px; height: 28px; border-radius: 7px; background: var(--primary); display: inline-block; }
+.hm-cell.lvl0 { background: transparent; border: 1px solid var(--border-strong); }
+.hm-cell.lvl1 { opacity: .25; } .hm-cell.lvl2 { opacity: .5; } .hm-cell.lvl3 { opacity: .75; }
+.hm-cell.future { opacity: .25; border-style: dashed; background: transparent; border: 1px dashed var(--border-strong); }
+.hm-cell.today { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.hm-legend { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.hm-legend .hm-cell { width: 14px; height: 14px; border-radius: 4px; }
+
+/* ---------- Constructor de frases (E5) ---------- */
+.token.right { border-color: var(--ok); background: var(--ok-bg); }
+.token.wrong { border-color: var(--bad); background: var(--bad-bg); animation: shake 360ms var(--ease); }
+.token-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+.btn-sm { min-height: 44px; padding: 6px 14px; font-size: var(--fs-sm); gap: 6px; }
+.btn-sm[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); }

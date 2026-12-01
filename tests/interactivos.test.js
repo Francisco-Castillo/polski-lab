@@ -135,3 +135,46 @@ test('reto del día: 5 pasos como máximo, mismo reto el mismo día, se retoma y
   assert(await session.startSession(db, 'daily', { now: new Date('2026-12-02T10:00:00Z') }), 'mañana hay otro');
   assertEqual((await db.getAll('mistakes')).length, 0);
 });
+
+// --- E5: constructor de frases con palabras de más ---
+const PHRASES = ['Jak się masz?', 'Mam na imię Ola.', 'Gdzie jest dworzec?', 'Poproszę wodę i chleb.'].map((pl, i) => ({ id: `p${i}`, type: 'phrase', pl, es: `frase ${i}`, status: 'learned' }));
+
+test('ordenar: las palabras de más salen de otras frases, sin puntuación ni repetir las de la frase', () => {
+  const e = ex.orderExercise(PHRASES[0], seeded(4), { distractors: 2, pool: PHRASES });
+  assertEqual(e.distractors.length, 2);
+  assertEqual(e.words.length, 3 + 2);
+  assertEqual(e.answers, ['Jak się masz?'], 'la respuesta no cambia');
+  const own = ['jak', 'się', 'masz'];
+  for (const d of e.distractors) {
+    assert(!/[.,!?]/.test(d), `puntuación en «${d}»`);
+    assert(!own.includes(d.toLowerCase()), `«${d}» ya está en la frase`);
+    assert(PHRASES.slice(1).some((p) => p.pl.includes(d)), `«${d}» no sale de otra frase`);
+  }
+  assertEqual([...e.words].sort(), [...PHRASES[0].pl.split(' '), ...e.distractors].sort(), 'solo las palabras de la frase y las de relleno');
+});
+
+test('ordenar: sin distractores o sin otras frases, queda como antes', () => {
+  const plain = ex.orderExercise(PHRASES[0], seeded(), { pool: PHRASES });
+  assertEqual([plain.words.length, plain.distractors], [3, undefined]);
+  const alone = ex.orderExercise(PHRASES[0], seeded(), { distractors: 2, pool: [PHRASES[0]] });
+  assertEqual([alone.words.length, alone.distractors], [3, undefined], 'nunca se inventan palabras');
+});
+
+test('frases: solo lo consolidado o dominado lleva palabras de más; lo que se aprende, no', async () => {
+  const db = await freshDb();
+  const made = [];
+  for (const pl of ['Jak się masz?', 'Mam na imię Ola.', 'Gdzie jest dworzec?', 'Poproszę wodę i chleb.']) made.push(await items.createItem(db, { type: 'phrase', pl, es: pl, status: 'learned' }));
+  const day = 86400000; const iso = (t) => new Date(t).toISOString();
+  // Dominadas: intervalo ≥ 21 días y 3 aciertos seguidos.
+  for (const it of made.slice(0, 2)) {
+    await db.put('reviews', { itemId: it.id, ease: 2.5, intervalDays: 30, dueAt: iso(Date.now() + day), repetitions: 5, lapses: 0, correctCount: 5, incorrectCount: 0,
+      history: [1, 2, 3].map((n) => ({ at: iso(Date.now() - n * day), result: 'good' })) });
+  }
+  const q = await session.buildQueue(db, 'sentences', { rng: seeded(9) });
+  const orders = q.map((x) => x.exercise).filter((e) => e.kind === 'order');
+  assert(orders.length === 4);
+  for (const e of orders) {
+    const mastered = made.slice(0, 2).some((m) => m.pl === e.answers[0]);
+    assertEqual(Boolean(e.distractors?.length), mastered, `${e.answers[0]}: distractores solo si está dominada`);
+  }
+});

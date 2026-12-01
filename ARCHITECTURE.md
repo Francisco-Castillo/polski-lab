@@ -24,9 +24,10 @@ Cada capa solo depende de la inferior. La lógica de negocio no toca el DOM y el
 | `js/services/answers.js`, `text.js` | Validación de respuestas (ortografía vs. gramática), diacríticos |
 | `js/services/conjugation.js` | Seguimiento de conjugación: aciertos por persona y tiempo (desde las sesiones) y errores por repasar |
 | `js/services/verbs.js` | Formas verbales: texto o variantes por género (pasado); aplana para ejercicios y arma la tabla de conjugación |
-| `js/services/exercises.js` | Generación de ejercicios (recuerdo, ordenar, completar verbo, construir, conjugación por persona y, adaptados al dominio del elemento, elegir, emparejar, completar un ejemplo y dictado) |
+| `js/services/exercises.js` | Generación de ejercicios (recuerdo, ordenar, completar verbo, construir, conjugación por persona y, adaptados al dominio del elemento, elegir, emparejar, completar un ejemplo y dictado; ordenar frases con palabras de más tomadas de otras frases) |
 | `js/services/mistakes.js`, `stats.js` | Errores (superados, temas débiles, evolución, recomendaciones) y estadísticas |
 | `js/services/mastery.js` | Dominio por elemento: nivel calculado con reglas explícitas desde `reviews` |
+| `js/services/activity.js` | Actividad real por día, semana y mapa de 5 semanas, calculada desde `sessions[].results` (no guarda nada) |
 | `js/services/daily.js` | Reto del día (5 preguntas fijadas por la fecha local, sin racha) y sesión breve: generador determinista, mezcla por turnos y estado del día |
 | `js/services/session.js` | Cola de pasos, sesiones interrumpibles, registro atómico de respuestas |
 | `js/services/knowledge.js` | Mapa de conocimientos: respuestas de las sesiones, repasos y errores agrupados en 8 categorías |

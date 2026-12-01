@@ -12,6 +12,7 @@ export const DEFAULTS = {
   name: '', // nombre para el saludo (opcional); solo vive en este dispositivo y NO viaja en los backups
   declaredLevel: 'A1', // nivel que declara la persona; la app nunca lo estima
   goals: {}, // objetivos semanales (ver services/goals.js)
+  tokenAudio: false, // oír cada ficha al tocarla en el constructor de frases (solo este dispositivo)
 };
 
 // Solo estas preferencias viajan en los backups ("configuración necesaria para restaurar").

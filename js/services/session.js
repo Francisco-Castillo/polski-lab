@@ -102,12 +102,15 @@ function errorSteps({ mistakes, byId }, { limit, used, rng }) {
   return out;
 }
 
-function sentenceSteps({ items }, { limit, used, rng }) {
+function sentenceSteps({ items, reviews }, { limit, used, rng }) {
   const learned = items.filter((i) => i.type === 'phrase' && i.status !== 'pending' && ex.canRecall(i) && !used.has(i.id));
   const exercises = items.filter((i) => i.type === 'exercise');
+  const phrases = items.filter((i) => i.type === 'phrase' && i.pl);
+  // Lo que ya se domina se ordena con 1 o 2 palabras de más; lo que se está aprendiendo, sin distractores.
+  const withExtra = (i) => (['consolidating', 'mastered'].includes(levelOf(reviews, i.id)) ? 1 + (rng() < 0.4 ? 1 : 0) : 0);
   const candidates = [
     ...exercises.map((i) => ex.fromExerciseItem(i, rng)),
-    ...learned.map((i) => ex.orderExercise(i, rng) ?? ex.buildExercise(i)),
+    ...learned.map((i) => ex.orderExercise(i, rng, { distractors: withExtra(i), pool: phrases }) ?? ex.buildExercise(i)),
   ].filter(Boolean);
   return ex.shuffle(candidates, rng).slice(0, limit).map((e) => step('sentences', e));
 }

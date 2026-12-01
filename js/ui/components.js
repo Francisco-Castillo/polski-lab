@@ -27,7 +27,7 @@ export function pageHead(title, { back, right } = {}) {
     h('h1', {}, title), right ?? null);
 }
 
-const playOptions = () => ({ preferredURI: getSettings().voiceURI, rate: normalizeRate(getSettings().speechRate) });
+export const playOptions = () => ({ preferredURI: getSettings().voiceURI, rate: normalizeRate(getSettings().speechRate) });
 
 /** Botón compacto para listas: reproduce con la velocidad elegida en el reproductor completo. */
 export function speakButton(text) {
@@ -169,6 +169,27 @@ export function weekCard(p) {
     p.writing.target ? goalRow('Entradas de diario', p.writing.done, p.writing.target) : null,
     h('p', { class: 'muted small' }, 'Los objetivos son una guía: cada semana empieza de cero y nada se pierde si un día no practicas.'),
     h('a', { class: 'btn', href: '#/objetivos' }, 'Ajustar objetivos'));
+}
+
+const WEEKDAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const dayLabel = (d) => `${d.date}: ${d.total ? `${plural(d.answers, 'respuesta', 'respuestas')}${d.minutes ? `, unos ${d.minutes} min` : ''}` : 'sin actividad'}`;
+
+/** Franja de la semana: una burbuja por día (lunes a domingo); hoy con anillo y los días con actividad rellenos. */
+export function weekStrip(week) {
+  return h('div', { class: 'week-strip', role: 'list', 'aria-label': 'Actividad de esta semana' }, week.map((d, i) => h('div', {
+    class: `wk-day${d.total ? ' on' : ''}${d.isToday ? ' today' : ''}${d.future ? ' future' : ''}`, role: 'listitem', 'aria-label': dayLabel(d), title: dayLabel(d),
+  }, h('span', { class: 'wk-dot', 'aria-hidden': 'true' }, d.total ? icon('check', 16) : null), h('span', { class: 'wk-lbl', 'aria-hidden': 'true' }, WEEKDAY_LETTERS[i]))));
+}
+
+/** Mapa de actividad (semanas en columnas, lunes arriba) con leyenda; cada celda lleva su texto accesible. */
+export function heatmapGrid(weeks) {
+  return h('div', {},
+    h('div', { class: 'heatmap', role: 'list', 'aria-label': 'Actividad de las últimas semanas' }, weeks.map((col) =>
+      h('div', { class: 'hm-col' }, col.map((d) => h('div', {
+        class: `hm-cell lvl${d.level}${d.future ? ' future' : ''}${d.isToday ? ' today' : ''}`, role: 'listitem', 'aria-label': dayLabel(d), title: dayLabel(d),
+      }))))),
+    h('div', { class: 'hm-legend muted small', 'aria-hidden': 'true' }, 'Menos ', [0, 1, 2, 3, 4].map((l) => h('span', { class: `hm-cell lvl${l}` })), ' Más'));
 }
 
 /** Marca: isotipo + «Polski Lab» (el nombre siempre con presencia). */
