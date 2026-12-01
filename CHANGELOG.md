@@ -2,6 +2,10 @@
 
 ## [Sin publicar]
 
+### Ajustes de Conjugación y audio
+- **Conjugación**: más espacio entre el buscador y el resto; selector para ordenar los verbos (A → Z / Z → A); la tabla de la ficha ya no se sale de la caja en móvil (letra y relleno más compactos y desplazamiento horizontal si hace falta).
+- **Audio**: `speak()` elige la voz sin esperar cuando las voces ya están cargadas (Safari exige llamar a `speak` dentro del gesto del usuario), precarga las voces al arrancar y mantiene viva la locución. Service Worker `v20`.
+
 ### Conjugación de verbos — fase 4: seguimiento
 - **Tiempo y persona en los errores**: los ejercicios de conjugación llevan `tense` y `person` y, al fallar, el error los guarda (campos opcionales de `mistakes`; sin cambio de `schemaVersion`; los errores anteriores siguen válidos y viajan en los backups tal cual).
 - **«Tus puntos débiles»** (en Conjugación): respuestas correctas por persona y por tiempo, calculadas desde las sesiones (sin guardar nada nuevo). Solo se valora con 5 o más respuestas; «Para reforzar» marca la peor valorada con algún fallo. Lista de errores por repasar con su persona y tiempo.

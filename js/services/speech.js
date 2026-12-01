@@ -18,6 +18,8 @@ export function loadVoices(synth = defaultSynth(), timeoutMs = 1500) {
   });
 }
 
+let active = null;
+
 export const NO_VOICE_MESSAGE = 'No hay una voz polaca instalada en este dispositivo. En iPhone: Ajustes → Accesibilidad → '
   + 'Contenido hablado → Voces → Polaco, y descarga una voz.';
 export const NO_SUPPORT_MESSAGE = 'Este navegador no admite síntesis de voz.';
@@ -40,15 +42,23 @@ export const normalizeRate = (v) => (RATES.includes(Number(v)) ? Number(v) : DEF
  * `onStart` se llama al empezar a sonar y `onEnd` al terminar (o si la reproducción se interrumpe).
  */
 export async function speak(text, { synth = defaultSynth(), Utterance = globalThis.SpeechSynthesisUtterance, preferredURI = null, rate = DEFAULT_RATE, onStart, onEnd } = {}) {
-  const status = await speechStatus({ synth, preferredURI });
-  if (!status.available) throw new Error(status.message);
+  // Safari/iOS solo deja reproducir si speak() se llama dentro del gesto del usuario: si las voces ya están
+  // cargadas se elige la voz de forma síncrona (sin ningún await) y solo se espera cuando aún no hay voces.
+  let voice = null;
+  if (synth) {
+    const ready = synth.getVoices();
+    voice = ready.length ? pickPolishVoice(ready, preferredURI) : (await speechStatus({ synth, preferredURI })).voice;
+  }
+  if (!synth) throw new Error(NO_SUPPORT_MESSAGE);
+  if (!voice) throw new Error(NO_VOICE_MESSAGE);
   synth.cancel();
   const u = new Utterance(text);
   u.lang = 'pl-PL';
-  u.voice = status.voice;
+  u.voice = voice;
   u.rate = normalizeRate(rate);
   if (onStart) u.onstart = onStart;
   if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
+  active = u; // referencia viva: algunos navegadores recogen la locución y la cortan antes de terminar
   synth.speak(u);
 }
 
@@ -56,3 +66,6 @@ export async function speak(text, { synth = defaultSynth(), Utterance = globalTh
 export function stopSpeaking({ synth = defaultSynth() } = {}) {
   synth?.cancel?.();
 }
+
+// Precarga las voces al arrancar para que el primer toque ya las encuentre listas.
+if (defaultSynth()) loadVoices().catch(() => {});

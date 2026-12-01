@@ -27,7 +27,11 @@ async function lista(root) {
   const { db } = ctx;
   const [items, reviews, sessions, mistakes] = await Promise.all(['items', 'reviews', 'sessions', 'mistakes'].map((st) => db.getAll(st)));
   const reviewOf = new Map(reviews.map((r) => [r.itemId, r]));
-  const verbs = items.filter((i) => i.type === 'verb').sort((a, b) => a.pl.localeCompare(b.pl, 'pl'));
+  const verbs = items.filter((i) => i.type === 'verb');
+  const byPl = (a, b) => a.pl.localeCompare(b.pl, 'pl');
+  const ORDERS = { az: ['A → Z', byPl], za: ['Z → A', (a, b) => byPl(b, a)] };
+  const order = h('select', { 'aria-label': 'Ordenar verbos', onchange: () => paint() },
+    Object.entries(ORDERS).map(([k, [label]]) => h('option', { value: k }, label)));
   const list = h('ul', { class: 'list' });
   const count = h('p', { class: 'muted small' });
   const search = h('input', {
@@ -37,7 +41,7 @@ async function lista(root) {
 
   function paint() {
     const q = normalizeLoose(search.value);
-    const shown = verbs.filter((v) => !q || [v.pl, v.es].some((t) => t && normalizeLoose(t).includes(q)));
+    const shown = verbs.filter((v) => !q || [v.pl, v.es].some((t) => t && normalizeLoose(t).includes(q))).sort(ORDERS[order.value][1]);
     count.textContent = `${shown.length} de ${verbs.length} verbos`;
     list.replaceChildren(...shown.map((v) => h('li', {}, h('a', { class: 'row', href: `#/conjugacion/${encodeURIComponent(v.id)}` },
       h('div', { class: 'grow' }, h('div', { class: 'title pl', lang: 'pl' }, v.pl), v.es ? h('div', { class: 'muted small' }, v.es) : null),
@@ -53,7 +57,7 @@ async function lista(root) {
   }
   add(root, h('p', { class: 'muted' }, 'Presente, pasado y variantes de género de los verbos de tu biblioteca.'),
     puntosDebiles(conjugationStats(conjugationEvents(sessions)), weakTargets(mistakes, new Map(items.map((i) => [i.id, i])))),
-    search, count, list);
+    h('div', { class: 'conj-tools' }, search, order), count, list);
   paint();
 }
 
@@ -91,7 +95,7 @@ function cell(forms, { speak }) {
 
 function tabla(conjugation, tenses, { speak }) {
   const { rows } = conjugationTable(conjugation, VERB_PERSONS, tenses);
-  return h('div', { class: 'card' }, h('table', { class: 'conj' },
+  return h('div', { class: 'card conj-wrap' }, h('table', { class: 'conj' },
     h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Persona'), tenses.map((t) => h('th', { scope: 'col' }, TENSE_LABELS[t] ?? t)))),
     h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row', class: 'muted' }, PERSON_LABELS[r.person] ?? r.person),
       tenses.map((t) => (r.cells[t] ? cell(r.cells[t], { speak }) : h('td', { class: 'muted' }, '—'))))))));
