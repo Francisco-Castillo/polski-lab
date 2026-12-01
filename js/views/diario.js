@@ -26,6 +26,15 @@ async function lista(root) {
   if (!entries.length) return add(root, emptyState('Aún no has escrito nada. Empieza con 3 a 5 frases sobre tu día.', h('a', { class: 'btn', href: '#/diario/nuevo' }, 'Escribir la primera entrada')));
 
   const stats = new Map(entries.map((e) => [e.id, journal.entryStats(e, mistakes)]));
+  // Resumen plegado y con altura máxima: con muchas entradas no empuja la lista hacia abajo.
+  if (entries.length >= 2) {
+    const chrono = [...entries].reverse();
+    add(root, h('details', { class: 'card prod' }, h('summary', {}, 'Tu producción en el tiempo'),
+      h('p', { class: 'muted small' }, 'Cifras reales de cada entrada (las últimas 12, de la más antigua a la más reciente). Sirven para ver cuánto escribes y cuántos errores marcas, no para puntuarte.'),
+      h('div', { class: 'prod-scroll' }, h('table', { class: 'conj' },
+        h('thead', {}, h('tr', {}, ['Fecha', 'Frases', 'Palabras', 'Distintas', 'Errores'].map((t) => h('th', { scope: 'col', class: 'muted small' }, t)))),
+        h('tbody', {}, chrono.slice(-12).map((e) => { const s = stats.get(e.id); return h('tr', {}, [e.date, s.sentences, s.words, s.distinctWords, s.markedErrors].map((v) => h('td', {}, String(v)))); }))))));
+  }
   add(root, h('ul', { class: 'list' }, entries.map((e) => {
     const s = stats.get(e.id);
     return h('li', {}, h('a', { class: 'row', href: `#/diario/${encodeURIComponent(e.id)}` },
@@ -34,15 +43,6 @@ async function lista(root) {
       s.corrected ? h('span', { class: 'badge' }, 'Corregida') : null,
       s.markedErrors ? h('span', { class: 'badge' }, `${s.markedErrors} ${s.markedErrors === 1 ? 'error' : 'errores'}`) : null));
   })));
-
-  if (entries.length >= 2) {
-    const chrono = [...entries].reverse();
-    add(root, h('div', { class: 'card' }, h('h2', {}, 'Tu producción en el tiempo'),
-      h('p', { class: 'muted small' }, 'Cifras reales de cada entrada. Sirven para ver cuánto escribes y cuántos errores marcas, no para puntuarte.'),
-      h('table', { class: 'conj' },
-        h('tr', {}, ['Fecha', 'Frases', 'Palabras', 'Distintas', 'Errores'].map((t) => h('th', { class: 'muted small' }, t))),
-        chrono.slice(-12).map((e) => { const s = stats.get(e.id); return h('tr', {}, [e.date, s.sentences, s.words, s.distinctWords, s.markedErrors].map((v) => h('td', {}, String(v)))); }))));
-  }
 }
 
 function nuevo(root) {

@@ -151,6 +151,9 @@ table.conj { width: 100%; border-collapse: collapse; }
 .conj-tools { display: grid; gap: 12px; margin: 16px 0 8px; }
 .conj-tools select { width: 100%; }
 table.conj td, table.conj th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.prod summary { min-height: 44px; font-weight: 800; font-family: var(--font-display); }
+.prod-scroll { max-height: 280px; overflow: auto; }
+.prod-scroll th { position: sticky; top: 0; background: var(--surface); }
 .form-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
 .example { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
 .example .grow { flex: 1; }

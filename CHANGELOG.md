@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Diario
+- «Tu producción en el tiempo» pasa a ser un bloque plegable, ubicado antes de la lista de entradas, con la tabla en un área de altura máxima con desplazamiento y cabecera fija. Service Worker `v24`.
+
 ### Nueva tipografía
 - Se reemplaza Fraunces (serif) y la fuente del sistema por **Nunito** (redondeada, SIL OFL, autoalojada y precacheada) en todo el texto, para un aspecto más amable al estilo de las apps de idiomas. Mismos rangos latín y latín extendido (cubre los diacríticos polacos). Licencia en `docs/licenses/Nunito-OFL.txt`. Títulos y textos destacados en peso 800. Service Worker `v23`.
 
