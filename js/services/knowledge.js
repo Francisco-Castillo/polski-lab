@@ -48,9 +48,10 @@ export function itemArea(item) {
 }
 
 function eventArea(ex, item) {
+  if (ex.dialogue) return 'construccion';
   if (ex.kind === 'listen' || ex.kind === 'dictation') return 'comprension';
   if (ex.transform === 'pronoun' || ex.transform === 'tense') return 'conjugaciones';
-  if (ex.kind === 'fill' && ex.defaultCategory === 'conjugacion') return 'conjugaciones';
+  if (ex.conjugation || (ex.kind === 'fill' && ex.defaultCategory === 'conjugacion')) return 'conjugaciones';
   if (ex.transform === 'number') return 'vocabulario';
   if (ex.kind === 'order' || ex.kind === 'build') return 'construccion';
   if (item) return itemArea(item);
@@ -63,7 +64,7 @@ export function answerEvents(sessions, itemsById = new Map()) {
   for (const s of sessions) {
     for (const r of s.results ?? []) {
       const ex = s.queue?.[r.index]?.exercise;
-      if (!ex || ex.kind === 'learn') continue;
+      if (!ex || ex.kind === 'learn' || r.retry) continue;
       out.push({ at: new Date(r.at).getTime(), ok: r.result !== 'again', itemId: r.itemId ?? null, area: eventArea(ex, itemsById.get(r.itemId ?? ex.itemId)) });
     }
   }

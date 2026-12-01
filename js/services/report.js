@@ -63,7 +63,7 @@ export function buildReport({ items, reviews, mistakes, sessions, journal = [], 
   for (const m of active) mistakeCategories[m.category] = (mistakeCategories[m.category] ?? 0) + 1;
 
   const recentSessions = sessions.filter((s) => (s.results ?? []).length).sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 5)
-    .map((s) => ({ date: dayKey(s.startedAt), mode: modeLabel(s.mode), answered: s.results.length, correct: s.results.filter((r) => r.result !== 'again').length }));
+    .map((s) => ({ date: dayKey(s.startedAt), mode: modeLabel(s.mode), answered: s.results.filter((r) => !r.retry).length, correct: s.results.filter((r) => !r.retry && r.result !== 'again').length }));
 
   const dueNow = buildDueQueue({ items, reviews, mistakes, now, limit: Infinity }).length;
   const lastSessionAt = sessions.flatMap((s) => (s.results ?? []).map((r) => new Date(r.at).getTime())).sort((a, b) => b - a)[0] ?? null;

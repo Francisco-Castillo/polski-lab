@@ -8,7 +8,7 @@ export function conjugationEvents(sessions) {
   for (const s of sessions) {
     for (const r of s.results ?? []) {
       const e = s.queue?.[r.index]?.exercise;
-      if (!e || !e.tense || !e.person) continue;
+      if (!e || !e.tense || !e.person || r.retry) continue;
       out.push({ at: new Date(r.at).getTime(), ok: r.result !== 'again', itemId: r.itemId ?? e.itemId ?? null, tense: e.tense, person: e.person });
     }
   }

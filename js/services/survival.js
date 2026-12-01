@@ -1,7 +1,8 @@
 // Modo supervivencia: situaciones cotidianas en Polonia. Una situación es un elemento de la biblioteca
 // (type "situation"); su contenido llega en paquetes importables, no en el código.
 import { normalizeLoose } from './text.js';
-import { fromExerciseItem, learnCard, recallExercise, canRecall } from './exercises.js';
+import { fromExerciseItem, learnCard, recallExercise, canRecall, shuffle } from './exercises.js';
+import { normalizeStrict } from './text.js';
 
 export const SURVIVAL_CATEGORIES = [
   'Supermercado', 'Transporte público', 'Estación de tren', 'Restaurante', 'Farmacia',
@@ -59,5 +60,64 @@ export function situationSteps(situation, items, { rng = Math.random } = {}) {
     const ex = fromExerciseItem(e, rng);
     if (ex) steps.push({ step: 'situation', exercise: ex });
   }
+  return steps;
+}
+
+// --- Diálogos interactivos ---------------------------------------------------------------
+// Se practican con el contenido que ya trae la situación (`data.dialogues`: hablante, polaco, español).
+// La app muestra lo que dice la otra persona y la persona responde su turno eligiendo, ordenando o escribiendo.
+// Punto de extensión: una conversación libre (p. ej. con IA) sería otro origen de líneas; hoy no existe.
+
+const validLine = (l) => typeof l?.pl === 'string' && l.pl.trim();
+
+/** Hablantes distintos de un diálogo, en orden de aparición. */
+export function dialogueSpeakers(dialogue) {
+  return [...new Set((dialogue?.lines ?? []).filter(validLine).map((l) => (l.speaker ?? '').trim()).filter(Boolean))];
+}
+
+/** Papel por defecto: quien responde primero (el segundo hablante, p. ej. «Klient»). */
+export function defaultRole(dialogue) {
+  const sp = dialogueSpeakers(dialogue);
+  return sp[1] ?? sp[0] ?? null;
+}
+
+/**
+ * Pasos de un diálogo para un papel: un paso por cada línea de ese papel, con lo anterior como contexto.
+ * Líneas de 3 o más palabras se ordenan; las cortas se eligen entre otras líneas de la situación (o se escriben
+ * si no hay suficientes). Devuelve [] si el diálogo no tiene al menos dos hablantes.
+ */
+export function dialogueSteps(situation, dialogueIndex, { role, rng = Math.random } = {}) {
+  const dialogues = situation.data?.dialogues ?? [];
+  const dl = dialogues[dialogueIndex];
+  const speakers = dialogueSpeakers(dl);
+  if (speakers.length < 2) return [];
+  const me = speakers.includes(role) ? role : defaultRole(dl);
+  const lines = dl.lines.filter(validLine);
+  const everyLine = dialogues.flatMap((d) => (d.lines ?? []).filter(validLine)).map((l) => l.pl.trim());
+  const steps = [];
+  lines.forEach((line, i) => {
+    if ((line.speaker ?? '').trim() !== me) return;
+    const answer = line.pl.trim();
+    const context = lines.slice(Math.max(0, i - 3), i).map((l) => ({ speaker: (l.speaker ?? '').trim(), pl: l.pl.trim(), es: l.es ?? null }));
+    const base = {
+      lang: 'pl', defaultCategory: 'orden', prompt: line.es ?? '', answers: [answer],
+      dialogue: { situationId: situation.id, title: dl.title ?? null, role: me, context },
+    };
+    const words = answer.split(/\s+/);
+    if (words.length >= 3) {
+      steps.push({ step: 'dialogue', exercise: { ...base, kind: 'order', words: shuffle(words, rng) } });
+      return;
+    }
+    const seen = new Set([normalizeStrict(answer)]);
+    const distractors = [];
+    for (const t of shuffle(everyLine, rng)) {
+      if (distractors.length === 3) break;
+      if (seen.has(normalizeStrict(t))) continue;
+      seen.add(normalizeStrict(t)); distractors.push(t);
+    }
+    steps.push({ step: 'dialogue', exercise: distractors.length === 3
+      ? { ...base, kind: 'choice', options: shuffle([answer, ...distractors], rng) }
+      : { ...base, kind: 'build' } });
+  });
   return steps;
 }

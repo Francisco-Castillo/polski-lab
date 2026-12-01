@@ -1,7 +1,7 @@
 // Conjugación de verbos: lista de verbos de la biblioteca y ficha con tabla de presente, pasado y
 // comparación. Solo muestra los datos de la biblioteca (type "verb"); no inventa formas.
 import { ctx } from '../app.js';
-import { h, add } from '../ui/dom.js';
+import { h, add, icon } from '../ui/dom.js';
 import { toast } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { startSession } from '../services/session.js';
@@ -55,7 +55,15 @@ async function lista(root) {
     return root.append(emptyState('Aún no tienes verbos. Importa un catálogo de verbos (JSON) para ver sus conjugaciones.',
       h('a', { class: 'btn btn-cta', href: '#/importar' }, 'Importar')));
   }
+  const rapida = async () => {
+    try {
+      const session = await startSession(ctx.db, 'conjugation', { quick: true });
+      if (session) return go(`/sesion/${encodeURIComponent(session.id)}`);
+      toast('Ningún verbo tiene tabla de conjugación para practicar.', { ms: 5000 });
+    } catch (err) { toast(err.message, { ms: 6000 }); }
+  };
   add(root, h('p', { class: 'muted' }, 'Presente, pasado y variantes de género de los verbos de tu biblioteca.'),
+    h('button', { class: 'btn btn-block', type: 'button', onclick: rapida }, icon('bolt', 20), ' Ronda rápida de 5'),
     puntosDebiles(conjugationStats(conjugationEvents(sessions)), weakTargets(mistakes, new Map(items.map((i) => [i.id, i])))),
     h('div', { class: 'conj-tools' }, search, order), count, list);
   paint();

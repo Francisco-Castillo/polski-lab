@@ -1,15 +1,15 @@
 // Modo supervivencia: situaciones cotidianas en Polonia (categorías → situaciones → detalle y práctica).
 // El contenido llega en paquetes importables (por la bandeja); aquí no hay textos polacos escritos en el código.
 import { ctx } from '../app.js';
-import { h, add } from '../ui/dom.js';
+import { h, add, icon } from '../ui/dom.js';
 import { pageHead, speakButton, emptyState } from '../ui/components.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
 import { updateItem } from '../services/items.js';
 import { analyzeImport } from '../services/importer.js';
 import { addToInbox } from '../services/inbox.js';
-import { startSituationSession } from '../services/session.js';
-import { groupSituations, resolveSituation, situationSteps, isDraft, titleEs, DRAFT_TAG } from '../services/survival.js';
+import { startSituationSession, startDialogueSession } from '../services/session.js';
+import { groupSituations, resolveSituation, situationSteps, dialogueSpeakers, isDraft, titleEs, DRAFT_TAG } from '../services/survival.js';
 
 const PACK_URL = 'docs/packs/supervivencia-a1.json';
 
@@ -86,8 +86,10 @@ async function situacion(root, id) {
     s.examples?.length ? h('h3', {}, 'Ejemplos') : null,
     s.examples?.length ? h('div', { class: 'card' }, s.examples.map((x) => h('div', { class: 'example' },
       h('div', { class: 'grow' }, h('div', { class: 'pl' }, x.pl), x.es ? h('div', { class: 'muted small' }, x.es) : null), speakButton(x.pl)))) : null,
-    ...(d.dialogues ?? []).flatMap((dl) => [
+    ...(d.dialogues ?? []).flatMap((dl, di) => [
       h('h3', {}, dl.title ? `Diálogo: ${dl.title}` : 'Diálogo'),
+      dialogueSpeakers(dl).length >= 2 ? h('div', { class: 'btn-row' }, dialogueSpeakers(dl).map((who) =>
+        h('button', { class: 'btn', type: 'button', onclick: () => practicarDialogo(di, who) }, icon('forward', 18), ` Practicar como ${who}`))) : null,
       h('div', { class: 'card' }, dl.lines.map((ln) => h('div', { class: 'dialogue-line' },
         h('span', { class: 'speaker' }, ln.speaker ?? ''),
         h('div', { class: 'grow' }, h('div', { class: 'pl' }, ln.pl), ln.es ? h('div', { class: 'muted small' }, ln.es) : null), speakButton(ln.pl)))),
@@ -97,6 +99,14 @@ async function situacion(root, id) {
     const session = await startSituationSession(db, id);
     if (session) go(`/sesion/${encodeURIComponent(session.id)}`);
     else toast('No hay nada para practicar en esta situación.');
+  }
+
+  async function practicarDialogo(index, role) {
+    try {
+      const session = await startDialogueSession(db, id, index, { role });
+      if (session) go(`/sesion/${encodeURIComponent(session.id)}`);
+      else toast('Este diálogo no tiene turnos para practicar.');
+    } catch (err) { toast(err.message, { ms: 6000 }); }
   }
 
   async function marcarRevisado() {

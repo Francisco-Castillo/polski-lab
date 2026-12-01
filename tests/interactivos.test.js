@@ -178,3 +178,190 @@ test('frases: solo lo consolidado o dominado lleva palabras de más; lo que se a
     assertEqual(Boolean(e.distractors?.length), mastered, `${e.answers[0]}: distractores solo si está dominada`);
   }
 });
+
+// --- E6: reintento dentro de la sesión y mezcla ponderada ---
+import { answerEvents } from '../js/services/knowledge.js';
+import { recordMistake } from '../js/services/mistakes.js';
+
+async function libraryWithSession(n = 12) {
+  const db = await freshDb();
+  for (let i = 0; i < n; i++) await items.createItem(db, { type: 'word', pl: `slowo${i}`, es: `palabra${i}`, status: 'learning' });
+  const s = await session.startSession(db, 'review', { rng: seeded(11) });
+  return { db, s };
+}
+
+test('reintento: un fallo reaparece 3 pasos después y es solo práctica (sin repaso ni error nuevo)', async () => {
+  const { db, s } = await libraryWithSession();
+  const failedId = s.queue[0].exercise.itemId;
+  const before = s.queue.length;
+  const next = await session.submitAnswer(db, s, { result: 'again', userAnswer: 'x', category: 'vocabulario' });
+  assertEqual(next.queue.length, before + 1);
+  const retry = next.queue[next.index + session.RETRY_GAP];
+  assertEqual([retry.step, retry.retry, retry.exercise.itemId], ['retry', true, failedId]);
+  assertEqual((await db.getAll('mistakes')).length, 1);
+  const reviewBefore = await db.get('reviews', failedId);
+  // Llegar al reintento y responderlo (bien o mal) no toca el repaso ni crea errores.
+  let cur = next;
+  for (let i = cur.index; i < next.index + session.RETRY_GAP; i++) cur = await session.submitAnswer(db, cur, { result: 'good' });
+  const reviewMid = await db.get('reviews', failedId);
+  cur = await session.submitAnswer(db, cur, { result: 'again', userAnswer: 'y', category: 'vocabulario' });
+  assertEqual(await db.get('reviews', failedId), reviewMid, 'el reintento no cambia el repaso');
+  assertEqual((await db.getAll('mistakes')).length, 1, 'el reintento fallido no crea otro error');
+  assert(reviewBefore && reviewMid);
+  assertEqual(cur.queue.filter((q) => q.retry).length, 1, 'un solo reintento por elemento');
+  assertEqual(cur.results.at(-1).retry, true);
+});
+
+test('reintento: no cuenta en el resumen ni en el mapa de conocimientos', async () => {
+  const { db, s } = await libraryWithSession();
+  let cur = await session.submitAnswer(db, s, { result: 'again', userAnswer: 'x', category: 'vocabulario' });
+  while (cur.index < cur.queue.length) cur = await session.submitAnswer(db, cur, { result: 'good' });
+  const total = cur.results.length;
+  const retries = cur.results.filter((r) => r.retry).length;
+  assertEqual(retries, 1);
+  const sum = session.sessionSummary(cur);
+  assertEqual([sum.total, sum.wrong], [total - 1, 1]);
+  assertEqual(answerEvents([cur]).length, total - 1);
+});
+
+test('reintento: no se inserta con fallos de tarjetas nuevas ni de emparejar, y va al final si quedan pocos pasos', async () => {
+  const db = await freshDb();
+  await items.createItem(db, { type: 'word', pl: 'kot', es: 'gato', status: 'learning' });
+  const s = await session.startSession(db, 'review', { rng: seeded(1) });
+  assertEqual(s.queue.length, 1);
+  const next = await session.submitAnswer(db, s, { result: 'again', userAnswer: 'x', category: 'vocabulario' });
+  assertEqual(next.queue.length, 2, 'con un solo paso, el reintento va al final');
+  assertEqual(next.queue[1].retry, true);
+});
+
+test('estudio: más errores abiertos → más práctica de errores', async () => {
+  const count = async (openMistakes) => {
+    const db = await freshDb();
+    for (let i = 0; i < 20; i++) await items.createItem(db, { type: 'word', pl: `slowo${i}`, es: `palabra${i}`, status: 'learning' });
+    const all = await db.getAll('items');
+    for (const it of all.slice(0, openMistakes)) await recordMistake(db, { itemId: it.id, category: 'vocabulario', userAnswer: 'x', expected: it.pl });
+    const q = await session.buildQueue(db, 'study', { rng: seeded(3), now: new Date('2026-12-01T10:00:00Z') });
+    return { errors: q.filter((x) => x.step === 'errors').length, review: q.filter((x) => x.step === 'review').length };
+  };
+  assertEqual(await count(1), { errors: 0, review: 6 }); // el único error ya se repasa en «review», que va primero
+  assertEqual(await count(5), { errors: 4, review: 5 });
+  assertEqual((await count(4)).errors, 0, 'con menos de 5 errores todo sigue como antes');
+  assertEqual(await count(10), { errors: 5, review: 4 });
+});
+
+// --- E7: conjugación eligiendo formas y ronda rápida ---
+import { conjugationEvents } from '../js/services/conjugation.js';
+const PISAC = { id: 'verb-pisac', type: 'verb', pl: 'pisać', es: 'escribir', status: 'learning', data: { infinitive: 'pisać', conjugation: {
+  present: { ja: 'piszę', ty: 'piszesz', on_ona_ono: 'pisze', my: 'piszemy', wy: 'piszecie', oni_one: 'piszą' },
+  past: { ja: { m: 'pisałem', f: 'pisałam' }, ty: { m: 'pisałeś', f: 'pisałaś' }, on_ona_ono: { m: 'pisał', f: 'pisała', n: 'pisało' } },
+} } };
+
+test('conjugación (elegir): 4 formas del propio verbo, la correcta incluida y sin repetidas', () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const e = ex.conjugationChoiceExercise(PISAC, seeded(seed));
+    assertEqual([e.kind, e.conjugation, e.options.length, new Set(e.options).size], ['choice', 'choice', 4, 4]);
+    assert(e.options.includes(e.answers[0]));
+    const forms = ['piszę', 'piszesz', 'pisze', 'piszemy', 'piszecie', 'piszą', 'pisałem', 'pisałam', 'pisałeś', 'pisałaś', 'pisał', 'pisała', 'pisało'];
+    assert(e.options.every((o) => forms.includes(o)), 'solo formas de la tabla');
+    assert(e.tense && e.person && /___/.test(e.prompt));
+  }
+  const fixed = ex.conjugationChoiceExercise(PISAC, seeded(2), { person: 'ty', tense: 'present' });
+  assertEqual([fixed.answers, fixed.person, fixed.tense], [['piszesz'], 'ty', 'present']);
+});
+
+test('conjugación (elegir): sin 3 formas distintas no hay ejercicio', () => {
+  const poor = { ...PISAC, data: { conjugation: { present: { ja: 'mam', ty: 'masz' } } } };
+  assertEqual(ex.conjugationChoiceExercise(poor, seeded()), null);
+  assertEqual(ex.conjugationChoiceExercise({ id: 'x', type: 'verb', pl: 'x', data: {} }, seeded()), null);
+});
+
+test('conjugación: la tanda mezcla elegir y escribir según choiceRate, sin repetir enunciados', () => {
+  const kinds = (rate) => { const s = new Set(); for (let seed = 1; seed <= 20; seed++) ex.conjugationExercises(PISAC, seeded(seed), { count: 6, choiceRate: rate }).forEach((e) => s.add(e.kind)); return [...s].sort(); };
+  assertEqual(kinds(0), ['fill', 'translate']);
+  assert(kinds(0.7).includes('choice'));
+  const tanda = ex.conjugationExercises(PISAC, seeded(5), { count: 6, choiceRate: 0.7 });
+  assertEqual(new Set(tanda.map((e) => e.prompt)).size, tanda.length);
+});
+
+test('conjugación en sesión: verbos nuevos se practican eligiendo, la ronda rápida son 5 pasos y el seguimiento cuenta las elecciones', async () => {
+  const db = await freshDb();
+  await db.put('items', { ...PISAC, id: 'verb-pisac', source: 'manual', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z' });
+  let sawChoice = false;
+  for (let seed = 1; seed <= 12; seed++) {
+    const q = await session.buildQueue(db, 'conjugation', { rng: seeded(seed) });
+    if (q.some((x) => x.exercise.kind === 'choice')) sawChoice = true;
+  }
+  assert(sawChoice, 'un verbo nuevo debería salir con elecciones');
+  const quick = await session.buildQueue(db, 'conjugation', { rng: seeded(3), quick: true });
+  assert(quick.length > 0 && quick.length <= 5, `ronda rápida: ${quick.length}`);
+  const s = await session.startSession(db, 'conjugation', { rng: seeded(3), quick: true });
+  const first = s.queue.findIndex((x) => x.exercise.tense && x.exercise.person);
+  let cur = s;
+  for (let i = 0; i < first; i++) cur = await session.submitAnswer(db, cur, { result: 'good' });
+  cur = await session.submitAnswer(db, cur, { result: 'good' });
+  assertEqual(conjugationEvents([cur]).length, 1);
+});
+
+// --- E8: diálogos interactivos ---
+import { dialogueSteps, dialogueSpeakers, defaultRole } from '../js/services/survival.js';
+
+const SIT = { id: 'sit-x', type: 'situation', pl: 'W sklepie', data: { dialogues: [
+  { title: 'Przy kasie', lines: [
+    { speaker: 'Kasjer', pl: 'Dzień dobry. Gotówką czy kartą?', es: 'Buenos días. ¿Efectivo o tarjeta?' },
+    { speaker: 'Klient', pl: 'Kartą, poproszę.', es: 'Con tarjeta, por favor.' },
+    { speaker: 'Kasjer', pl: 'To wszystko?', es: '¿Eso es todo?' },
+    { speaker: 'Klient', pl: 'Tak.', es: 'Sí.' },
+    { speaker: 'Kasjer', pl: 'Do widzenia.', es: 'Adiós.' },
+  ] },
+  { title: 'Sin pareja', lines: [{ speaker: 'Solo', pl: 'Cześć.', es: 'Hola.' }] },
+] } };
+
+test('diálogo: hablantes, papel por defecto (quien responde primero) y diálogos de un solo hablante', () => {
+  assertEqual(dialogueSpeakers(SIT.data.dialogues[0]), ['Kasjer', 'Klient']);
+  assertEqual(defaultRole(SIT.data.dialogues[0]), 'Klient');
+  assertEqual(dialogueSteps(SIT, 1), [], 'un solo hablante no es un diálogo');
+  assertEqual(dialogueSteps(SIT, 7), []);
+});
+
+test('diálogo: un paso por turno del papel, con el contexto anterior y la respuesta exacta', () => {
+  const steps = dialogueSteps(SIT, 0, { role: 'Klient', rng: seeded(2) });
+  assertEqual(steps.length, 2);
+  assertEqual(steps.map((x) => x.step), ['dialogue', 'dialogue']);
+  const [first, second] = steps.map((x) => x.exercise);
+  assertEqual([first.answers, first.prompt, first.dialogue.role], [['Kartą, poproszę.'], 'Con tarjeta, por favor.', 'Klient']);
+  assertEqual(first.dialogue.context.map((c) => c.speaker), ['Kasjer']);
+  assertEqual(second.dialogue.context.map((c) => c.speaker), ['Kasjer', 'Klient', 'Kasjer']);
+  assertEqual(first.kind, 'choice', 'dos palabras: se elige');
+  const cashier = dialogueSteps(SIT, 0, { role: 'Kasjer', rng: seeded(2) })[0].exercise;
+  assertEqual(cashier.kind, 'order', '3 palabras o más: se ordena');
+  assertEqual(cashier.dialogue.context, [], 'si empieza el papel, no hay contexto');
+  assertEqual([...cashier.words].sort(), 'Dzień dobry. Gotówką czy kartą?'.split(' ').sort());
+});
+
+test('diálogo: las respuestas cortas se eligen entre otras líneas reales; sin suficientes, se escriben', () => {
+  const short = dialogueSteps(SIT, 0, { role: 'Klient', rng: seeded(2) })[1].exercise; // «Tak.»
+  assertEqual(short.kind, 'choice');
+  assertEqual(short.options.length, 4);
+  assertEqual(new Set(short.options).size, 4);
+  assert(short.options.includes('Tak.'));
+  const all = SIT.data.dialogues.flatMap((d) => d.lines.map((l) => l.pl));
+  assert(short.options.every((o) => all.includes(o)), 'distractores = líneas reales de la situación');
+  const small = { ...SIT, data: { dialogues: [{ lines: [{ speaker: 'A', pl: 'Hej.', es: 'x' }, { speaker: 'B', pl: 'Cześć.', es: 'y' }] }] } };
+  assertEqual(dialogueSteps(small, 0, { role: 'B' })[0].exercise.kind, 'build');
+});
+
+test('diálogo: sesión guardada; responder no toca repasos ni crea errores y cuenta en el mapa y la actividad', async () => {
+  const db = await freshDb();
+  await db.put('items', { ...SIT, source: 'manual', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z' });
+  const s = await session.startDialogueSession(db, 'sit-x', 0, { role: 'Klient', rng: seeded(2) });
+  assertEqual([s.mode, s.situationId, s.dialogueIndex, s.role, s.queue.length], ['dialogue', 'sit-x', 0, 'Klient', 2]);
+  assertEqual(await session.startDialogueSession(db, 'sit-x', 1), null);
+  assertEqual(await session.startDialogueSession(db, 'no-existe', 0), null);
+  let cur = await session.submitAnswer(db, s, { result: 'again', userAnswer: 'x', category: 'orden' });
+  cur = await session.submitAnswer(db, cur, { result: 'good' });
+  assertEqual([(await db.getAll('mistakes')).length, (await db.getAll('reviews')).length], [0, 0]);
+  assertEqual(cur.queue.length, 2, 'sin reintentos insertados');
+  assertEqual(answerEvents([cur]).map((e) => [e.ok, e.area]), [[false, 'construccion'], [true, 'construccion']]);
+  assertEqual(session.sessionSummary(cur), { total: 2, wrong: 1, right: 1, finished: true });
+  assertEqual(session.modeLabel('dialogue'), 'Diálogo');
+});

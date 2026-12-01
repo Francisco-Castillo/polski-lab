@@ -117,6 +117,9 @@ check(text().includes('Reto del día') && text().includes('Sesión de 5 minutos'
 
 check(view.querySelectorAll('.week-strip .wk-day').length === 7 && text().includes('Tu semana'), 'Inicio: «Tu semana» con los 7 días');
 
+await visit('/conjugacion');
+check(text().includes('Ronda rápida de 5') && view.querySelectorAll('.btn-cta').length <= 1, 'Conjugación ofrece la ronda rápida sin sumar otro botón coral');
+
 // Sesión completa: acierta, falla y usa fichas
 await visit('/practicar');
 check(text().includes('Reto del día') && text().includes('Sesión de 5 minutos') && text().includes('Sesión de estudio') && text().includes('Constructor de frases'), 'Practicar ofrece el reto, la sesión breve y los demás modos');
@@ -457,6 +460,31 @@ check(text().includes('Borrador sin revisar') && text().includes('Contexto') && 
 check(text().includes('Vocabulario relacionado') && text().includes('Diálogo: Przy kasie') && text().includes('Kasjer'), 'Detalle: vocabulario y diálogo');
 check(text().includes('Ejemplos') && text().includes('Poproszę wodę.'), 'Detalle: ejemplos');
 check(text().includes('Faltan en tu biblioteca'), 'Avisa de los elementos de la situación que no están en la biblioteca (duplicados sin aprobar)');
+// Diálogo interactivo: la otra persona habla (burbujas) y tú respondes tu turno.
+check(btn('Practicar como Klient', view) && btn('Practicar como Kasjer', view), 'Detalle: se puede practicar el diálogo en cada papel');
+const mistakesBefore = await ctx.db.count('mistakes');
+const reviewsBefore = await ctx.db.count('reviews');
+btn('Practicar como Klient', view).click(); await sleep(200);
+check(location.hash.startsWith('#/sesion/'), 'Practicar un diálogo abre una sesión');
+const dsid = decodeURIComponent(location.hash.split('/')[2]);
+for (let guard = 0; guard < 12 && !text().includes('Diálogo terminado'); guard++) {
+  const ds = await ctx.db.get('sessions', dsid);
+  const e = ds.queue[ds.index].exercise;
+  check(view.querySelector('.chat') && /Tu turno/.test(text()), `Diálogo: paso ${guard} con la conversación y «Tu turno»`);
+  if (e.kind === 'choice') [...view.querySelectorAll('.options .option')].find((o) => o.textContent === e.answers[0]).click();
+  else if (e.kind === 'order') {
+    const used = new Set();
+    for (const w of e.answers[0].split(' ')) { const t = [...view.querySelectorAll('.tokens .token')].find((x) => x.textContent === w && !x.disabled && !used.has(x)); t.click(); used.add(t); }
+    btn('Comprobar', view).click();
+  } else { view.querySelector('input.answer-input').value = e.answers[0]; btn('Comprobar', view).click(); }
+  await sleep(30);
+  btn('Bien', view).click(); await sleep(80);
+}
+check(text().includes('Diálogo terminado'), 'El diálogo termina con su resumen');
+check((await ctx.db.count('mistakes')) === mistakesBefore && (await ctx.db.count('reviews')) === reviewsBefore, 'Un diálogo no toca repasos ni crea errores');
+const dDone = await ctx.db.get('sessions', dsid);
+check(dDone.mode === 'dialogue' && dDone.role === 'Klient' && dDone.results.length === 2 && dDone.finishedAt, 'La sesión de diálogo guarda papel y respuestas');
+await visit('/supervivencia/s/sit-supermercado');
 btn('Practicar (', view).click(); await sleep(200);
 check(location.hash.startsWith('#/sesion/'), 'Practicar la situación abre una sesión');
 const sitSession = await ctx.db.get('sessions', decodeURIComponent(location.hash.split('/')[2]));

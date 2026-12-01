@@ -12,6 +12,14 @@ import { shuffle } from '../services/exercises.js';
 import { submitAnswer, finishSession, addNewToSession, sessionSummary, startSession, STEP_LABELS } from '../services/session.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
+/** Lo dicho antes en el diálogo (hasta 3 líneas), como burbujas; cada una se puede escuchar. */
+function chat(dialogue) {
+  if (!dialogue.context.length) return h('div', { class: 'chat muted small' }, `Empiezas tú${dialogue.title ? ` — ${dialogue.title}` : ''}.`);
+  return h('div', { class: 'chat', 'aria-label': 'Conversación hasta ahora' }, dialogue.context.map((l) => h('div', { class: `bubble${l.speaker === dialogue.role ? ' mine' : ''}` },
+    h('div', { class: 'speaker' }, l.speaker),
+    h('div', { class: 'bubble-row' }, h('div', { class: 'grow' }, h('div', { class: 'pl', lang: 'pl' }, l.pl), l.es ? h('div', { class: 'muted small' }, l.es) : null), speakButton(l.pl)))));
+}
+
 /** Anima `el` desde la posición `from` (un DOMRect) hasta donde está ahora. Sin Web Animations o con movimiento reducido, no hace nada. */
 function flyFrom(el, from) {
   if (!el?.animate || !from || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
@@ -59,7 +67,7 @@ export default async function sesion(root, { params: [id] }) {
     if (session.index >= session.queue.length) return renderSummary();
     root.append(header());
     const step = session.queue[session.index];
-    root.append(h('div', { class: 'step-label' }, STEP_LABELS[step.step] ?? ''));
+    root.append(h('div', { class: 'step-label' }, step.retry ? 'Otra vez: ahora con calma' : (STEP_LABELS[step.step] ?? '')));
     if (step.exercise.kind === 'learn') await renderLearn(step.exercise);
     else renderQuestion(step, step.exercise.itemId ? await db.get('items', step.exercise.itemId) : null);
   }
@@ -97,10 +105,12 @@ export default async function sesion(root, { params: [id] }) {
     let markTokens = null;
 
     add(root,
+      e.dialogue ? chat(e.dialogue) : null,
       h('section', { class: 'q-card' },
         e.direction === 'pl-es' ? h('div', { class: 'eyebrow' }, e.kind === 'choice' ? 'Elige la traducción al español' : 'Escribe la traducción al español') : null,
         e.direction === 'es-pl' ? h('div', { class: 'eyebrow' }, e.kind === 'choice' ? 'Elige la traducción en polaco' : 'Escríbelo en polaco') : null,
         e.kind === 'cloze' ? h('div', { class: 'eyebrow' }, 'Completa la palabra que falta') : null,
+        e.dialogue ? h('div', { class: 'eyebrow' }, `Tu turno${e.dialogue.role ? ` (${e.dialogue.role})` : ''}: ¿cómo lo dirías en polaco?`) : null,
         h('div', { class: 'prompt' }, e.prompt, e.speak ? speakButton(e.speak) : null),
         e.hint ? h('div', { class: 'sub' }, e.hint) : null),
       answerArea, feedback);
@@ -234,7 +244,7 @@ export default async function sesion(root, { params: [id] }) {
         others.length ? h('div', { class: 'small' }, `También válido: ${others.join(' · ')}`) : null,
         markTokens && !result.skipped ? h('div', { class: 'small muted' }, 'Las fichas en rojo no están en su sitio.') : null,
         afterAudio(result.matched)),
-      h('details', { class: 'err-type' }, h('summary', { class: 'small muted' }, 'Tipo de error: ', catName, ' (cambiar)'), catBox),
+      step.retry ? null : h('details', { class: 'err-type' }, h('summary', { class: 'small muted' }, 'Tipo de error: ', catName, ' (cambiar)'), catBox),
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn btn-cta btn-big', onclick: () => save(() => submitAnswer(db, session, { result: 'again', userAnswer: given, category, detection: detectionOf(result, { suggested, chosen: category }) })) }, 'Continuar'),
         !result.skipped ? h('button', { class: 'btn', onclick: () => save(() => submitAnswer(db, session, { result: 'good', userAnswer: given })) }, 'Mi respuesta también era válida') : null));
@@ -289,17 +299,22 @@ export default async function sesion(root, { params: [id] }) {
     if (!session.finishedAt) session = await finishSession(db, session);
     const s = sessionSummary(session);
     const n = getSettings().newItemsPerSession;
-    const missedIds = [...new Set(session.results.filter((r) => r.result === 'again' && r.itemId).map((r) => r.itemId))].slice(0, 5);
+    const missedIds = [...new Set(session.results.filter((r) => r.result === 'again' && r.itemId && !r.retry).map((r) => r.itemId))].slice(0, 5);
     const missed = (await Promise.all(missedIds.map((id) => db.get('items', id)))).filter(Boolean);
+    // En un diálogo no hay elementos de la biblioteca: se muestran las respuestas que fallaste.
+    const missedLines = session.mode === 'dialogue'
+      ? session.results.filter((r) => r.result === 'again' && !r.retry).map((r) => session.queue[r.index]?.exercise?.answers?.[0]).filter(Boolean).slice(0, 5) : [];
     const rightNum = h('div', { class: 'num' }, '0');
     const wrongNum = h('div', { class: 'num' }, '0');
     root.append(
-      h('div', { class: 'page-head' }, h('h1', {}, session.mode === 'daily' ? '¡Reto del día completado!' : '¡Sesión terminada!')),
+      h('div', { class: 'page-head' }, h('h1', {}, session.mode === 'daily' ? '¡Reto del día completado!' : session.mode === 'dialogue' ? '¡Diálogo terminado!' : '¡Sesión terminada!')),
       h('div', { class: 'summary-ring' }, progressRing(s.right, s.total || 1, { size: 132, stroke: 12 }),
         h('div', { class: 'ring-center' }, h('div', { class: 'ring-num' }, String(s.right)), h('div', { class: 'ring-of' }, `de ${s.total}`))),
       h('div', { class: 'tiles' },
         h('div', { class: 'tile' }, rightNum, 'bien'),
         h('div', { class: 'tile' }, wrongNum, 'para reforzar')),
+      missedLines.length ? h('div', { class: 'card flat' }, h('strong', {}, 'Para reforzar'),
+        h('ul', { class: 'err-list' }, missedLines.map((t) => h('li', {}, h('span', { class: 'pl', lang: 'pl' }, t))))) : null,
       missed.length ? h('div', { class: 'card flat' }, h('strong', {}, 'Para reforzar'),
         h('ul', { class: 'err-list' }, missed.map((i) => h('li', {}, h('span', { class: 'pl', lang: 'pl' }, i.pl), i.es ? ` · ${i.es}` : '')))) : null,
       s.wrong ? h('p', { class: 'muted' }, 'Tus errores quedaron registrados y volverán a aparecer en tus prácticas.') : h('p', { class: 'muted' }, 'Muy bien. La constancia importa más que la cantidad.'),

@@ -2,6 +2,20 @@
 
 ## [Sin publicar]
 
+### Evolución interactiva — E8: diálogos interactivos
+- En cada situación de Supervivencia, junto a cada diálogo: **«Practicar como …»** (un botón por papel). La otra persona habla en burbujas (con botón para escucharla) y tú respondes tu turno: ordenas la frase (3 o más palabras), eliges entre otras líneas reales de la situación (respuestas cortas) o escribes (si no hay suficientes líneas).
+- Un turno no toca repasos ni crea errores (no es un elemento de la biblioteca), pero cuenta como respuesta en el mapa de conocimientos y en la actividad; el resumen muestra lo que fallaste. Sin cambios de IndexedDB ni de `schemaVersion` (nuevo `mode: "dialogue"`, documentado). Pruebas nuevas. Service Worker `v38`.
+
+### Evolución interactiva — E7: conjugación
+- **Elegir la forma**: «Ja ___ (pracować)» con 4 opciones, todas formas de la propia tabla del verbo (otras personas y otros tiempos); nada inventado, y sin ejercicio si la tabla no tiene 3 formas distintas. Los verbos nuevos u olvidados se practican más eligiendo (70 %/60 %), los consolidados menos (30 %) y los dominados siempre escribiendo.
+- **Ronda rápida de 5** en la pantalla de Conjugación (modo `conjugation` con 5 pasos).
+- Las elecciones cuentan en «Tus puntos débiles», en el mapa (conjugaciones) y en los errores con su tiempo y persona. Sin cambios de IndexedDB ni del formato. Pruebas nuevas. Service Worker `v37`.
+
+### Evolución interactiva — E6: repaso adaptativo
+- **Reintento en la sesión**: un fallo reaparece 3 pasos después («Otra vez: ahora con calma»), una sola vez por elemento y sesión. Lo escrito se reintenta eligiendo (más fácil); lo ordenado se vuelve a desordenar. Es solo práctica: no cambia el repaso, no crea errores y no cuenta en el resumen, el mapa de conocimientos, el seguimiento de conjugación ni el informe.
+- **Mezcla según tus errores**: con 5 o más errores abiertos, la sesión de estudio da más sitio a la práctica de errores (+1, o +2 con 10 o más) y algo menos al repaso genérico; esos elementos reciben su ejercicio específico en lugar de un repaso.
+- Sin cambios de IndexedDB ni de `schemaVersion` (campos opcionales `retry` en pasos y resultados, documentados). Pruebas nuevas. Service Worker `v36`.
+
 ### Evolución interactiva — E5: constructor de frases
 - **Palabras de más** al ordenar frases que ya dominas (1 o 2, tomadas de otras frases de tu biblioteca, sin puntuación ni repetir las de la frase; nunca se inventan). Lo que aún estás aprendiendo se ordena sin distractores.
 - **Las fichas viajan** desde su sitio hasta la frase y de vuelta (animación de transform; sin efecto con «reducir movimiento»).

@@ -167,6 +167,20 @@ export function distractorWords(item, pool, count, rng = Math.random) {
   return shuffle(candidates, rng).slice(0, count);
 }
 
+/**
+ * Ejercicio para reintentar tras un fallo, unos pasos después: lo escrito se reintenta eligiendo (más fácil),
+ * lo ordenado se vuelve a desordenar y lo demás se repite igual. Nunca cambia la respuesta esperada.
+ */
+export function retryExercise(e, item, pool = [], rng = Math.random) {
+  if (item && (e.kind === 'translate' || e.kind === 'dictation' || e.kind === 'cloze')) {
+    const c = choiceExercise(item, pool, rng, e.direction ?? 'es-pl');
+    if (c) return c;
+  }
+  if (e.words?.length) return { ...e, words: shuffle(e.words, rng) };
+  if (e.options?.length) return { ...e, options: shuffle(e.options, rng) };
+  return { ...e };
+}
+
 /** Ordenar las palabras de una frase de al menos 3 palabras (opcionalmente con palabras de más que sobran). */
 export function orderExercise(item, rng = Math.random, { distractors = 0, pool = [] } = {}) {
   const words = item.pl.trim().split(/\s+/);
@@ -334,6 +348,34 @@ export function conjugationFillExercise(item, rng = Math.random, { person, tense
   };
 }
 
+/**
+ * «Ja ___ (pracować)» eligiendo entre 4 formas de la propia tabla del verbo (otras personas y otros tiempos).
+ * Los distractores son siempre formas documentadas del verbo, distintas de la correcta: nada inventado.
+ * Devuelve null si la tabla no tiene 3 formas distintas.
+ */
+export function conjugationChoiceExercise(item, rng = Math.random, { person, tense } = {}) {
+  const all = allForms(item.data?.conjugation);
+  const forms = all.filter((f) => (!tense || f.tense === tense) && (!person || f.person === person));
+  if (!forms.length) return null;
+  const f = pick(forms, rng);
+  const seen = new Set([normalizeStrict(f.text)]);
+  const near = shuffle(all.filter((x) => x.tense === f.tense), rng);   // otras personas del mismo tiempo
+  const far = shuffle(all.filter((x) => x.tense !== f.tense), rng);    // el mismo verbo en otro tiempo
+  const chosen = [];
+  for (const x of [...near, ...far]) {
+    if (chosen.length === 3) break;
+    if (seen.has(normalizeStrict(x.text))) continue;
+    seen.add(normalizeStrict(x.text)); chosen.push(x.text);
+  }
+  if (chosen.length < 3) return null;
+  return {
+    kind: 'choice', conjugation: 'choice', tense: f.tense, person: f.person, itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
+    prompt: `${subjectLabel(f.person, f.key)} ___ (${item.data.infinitive ?? item.pl})`,
+    hint: `${item.es ?? ''} · ${tenseName(f.tense)}`.trim(),
+    options: shuffle([f.text, ...chosen], rng), answers: [f.text],
+  };
+}
+
 /** «¿Qué pronombre va con «pracujemy»?»: de la forma a la persona (se aceptan todas las que la comparten). */
 export function personOfFormExercise(item, rng = Math.random, { tense } = {}) {
   const all = allForms(item.data?.conjugation);
@@ -352,7 +394,7 @@ export function personOfFormExercise(item, rng = Math.random, { tense } = {}) {
 }
 
 /** Tanda de práctica de un verbo: traducción del infinitivo (si no se fija una persona) y formas. */
-export function conjugationExercises(item, rng = Math.random, { count = 6, person } = {}) {
+export function conjugationExercises(item, rng = Math.random, { count = 6, person, choiceRate = 0 } = {}) {
   if (!allForms(item.data?.conjugation).length) return [];
   const out = [];
   const seen = new Set();
@@ -362,6 +404,7 @@ export function conjugationExercises(item, rng = Math.random, { count = 6, perso
   };
   if (!person && canRecall(item)) add(recallExercise(item, rng() < 0.5 ? 'es-pl' : 'pl-es'));
   for (let tries = 0; out.length < count && tries < count * 8; tries++) {
+    if (rng() < choiceRate && add(conjugationChoiceExercise(item, rng, { person }))) continue;
     add(!person && rng() < 0.25 ? personOfFormExercise(item, rng) : conjugationFillExercise(item, rng, { person }));
   }
   return out;

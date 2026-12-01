@@ -5,7 +5,7 @@ import * as ex from './exercises.js';
 import { transformExercise } from './exercises.js';
 import { frequentItems, newMistake, resolveOps, overcomeOps } from './mistakes.js';
 import { normalizeLoose } from './text.js';
-import { situationSteps } from './survival.js';
+import { situationSteps, dialogueSteps, defaultRole } from './survival.js';
 import { masteryOf, masteryFill } from './mastery.js';
 import { weakTargets } from './conjugation.js';
 import { polishVoiceReady } from './speech.js';
@@ -31,6 +31,8 @@ export const STEP_LABELS = {
   new: 'Contenido nuevo',
   match: 'Emparejar',
   listening: 'Escucha',
+  retry: 'Otra vez',
+  dialogue: 'Diálogo',
   transform: 'Transformación',
   conjugation: 'Conjugación',
   situation: 'Situación',
@@ -145,17 +147,21 @@ function weakSteps({ mistakes, byId }, { limit, rng }) {
  * Conjugación: de un verbo concreto (con persona opcional) o, sin `itemId`, de los verbos con tabla
  * que menos domina la persona (en un solo reparto por verbo para no centrarse en uno).
  */
+// Cuánto de la práctica de conjugación se hace eligiendo (más fácil) según el dominio del verbo.
+const CHOICE_RATE = { new: 0.7, forgotten: 0.7, learning: 0.6, consolidating: 0.3, mastered: 0 };
+
 function conjugationSteps({ items, reviews, mistakes, byId }, { limit, rng }, { itemId, person, weak } = {}) {
   if (weak) return weakSteps({ mistakes, byId }, { limit, rng });
   const reviewOf = new Map(reviews.map((r) => [r.itemId, r]));
+  const rate = (v) => CHOICE_RATE[masteryOf(reviewOf.get(v.id)).level] ?? 0;
   if (itemId) {
     const item = items.find((i) => i.id === itemId && i.type === 'verb');
-    return item ? ex.conjugationExercises(item, rng, { count: limit, person }).map((e) => step('conjugation', e)) : [];
+    return item ? ex.conjugationExercises(item, rng, { count: limit, person, choiceRate: rate(item) }).map((e) => step('conjugation', e)) : [];
   }
   const verbs = ex.shuffle(items.filter((i) => i.type === 'verb'), rng)
     .map((v) => ({ v, fill: masteryFill(masteryOf(reviewOf.get(v.id)).level) }))
     .sort((a, b) => a.fill - b.fill).slice(0, 5)
-    .map(({ v }) => ex.conjugationExercises(v, rng, { count: 3 }))
+    .map(({ v }) => ex.conjugationExercises(v, rng, { count: 3, choiceRate: rate(v) }))
     .filter((pack) => pack.length);
   const out = [];
   for (let round = 0; round < 3; round++) for (const pack of verbs) if (pack[round]) out.push(pack[round]);
@@ -163,6 +169,8 @@ function conjugationSteps({ items, reviews, mistakes, byId }, { limit, rng }, { 
 }
 
 /** Contenido nuevo: elementos pendientes, los más antiguos primero. */
+export const RETRY_GAP = 3; // pasos que se esperan antes de reintentar un fallo
+
 export function newSteps({ items }, { limit, used }) {
   return items
     .filter((i) => i.status === 'pending' && RECALL_TYPES.includes(i.type) && ex.canRecall(i) && !used.has(i.id))
@@ -198,7 +206,7 @@ function dailySteps(data, o) {
 }
 
 /** Construye la cola de pasos según el modo. No guarda nada. */
-export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak, voice = false } = {}) {
+export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak, quick = false, voice = false } = {}) {
   const data = await loadAll(db);
   const used = new Set();
   const o = (limit) => ({ limit, used, now, rng, voice });
@@ -209,21 +217,30 @@ export async function buildQueue(db, mode = 'study', { now = new Date(), rng = M
     case 'errors': return errorSteps(data, o(10));
     case 'sentences': return sentenceSteps(data, o(8));
     case 'transform': return transformSteps(data, o(LIMITS.transform));
-    case 'conjugation': return conjugationSteps(data, o(itemId ? 8 : 10), { itemId, person, weak });
-    case 'study': return [
-      ...reviewSteps(data, o(LIMITS.review)),
-      ...errorSteps(data, o(LIMITS.errors)),
-      ...retrievalSteps(data, o(LIMITS.retrieval)),
-      ...matchSteps(data, o(LIMITS.match)),
-      ...sentenceSteps(data, o(LIMITS.sentences)),
-      ...(newCount > 0 ? newSteps(data, o(newCount)) : []),
-    ];
+    case 'conjugation': return conjugationSteps(data, o(quick ? 5 : itemId ? 8 : 10), { itemId, person, weak });
+    case 'study': {
+      // Con 5 o más errores abiertos se da más sitio a la práctica de errores (5+ → +1, 10+ → +2) y se genera
+      // primero, para que esos elementos reciban su ejercicio específico en vez de un repaso genérico. El orden
+      // de la sesión no cambia (repaso, errores, recuperación, frases, nuevo).
+      const open = data.mistakes.filter((m) => !m.resolved).length;
+      const extra = open >= 10 ? 2 : open >= 5 ? 1 : 0;
+      const errorsFirst = extra ? errorSteps(data, o(LIMITS.errors + extra)) : null;
+      const review = reviewSteps(data, o(LIMITS.review - extra));
+      return [
+        ...review,
+        ...(errorsFirst ?? errorSteps(data, o(LIMITS.errors))),
+        ...retrievalSteps(data, o(LIMITS.retrieval)),
+        ...matchSteps(data, o(LIMITS.match)),
+        ...sentenceSteps(data, o(LIMITS.sentences)),
+        ...(newCount > 0 ? newSteps(data, o(newCount)) : []),
+      ];
+    }
     default: throw new Error(`Modo de práctica desconocido: ${mode}`);
   }
 }
 
 /** Nombre de un modo de sesión (incluye el de situaciones, que no está en la lista de modos elegibles). */
-export const modeLabel = (mode) => (mode === 'situation' ? 'Práctica de una situación' : mode === 'listen' ? 'Escuchar y elegir' : MODES[mode] ?? 'Sesión');
+export const modeLabel = (mode) => (mode === 'situation' ? 'Práctica de una situación' : mode === 'dialogue' ? 'Diálogo' : mode === 'listen' ? 'Escuchar y elegir' : MODES[mode] ?? 'Sesión');
 
 /** Sesión de práctica de una situación del modo supervivencia. Devuelve null si no hay nada que practicar. */
 export async function startSituationSession(db, situationId, { now, rng = Math.random } = {}) {
@@ -235,6 +252,23 @@ export async function startSituationSession(db, situationId, { now, rng = Math.r
   const session = {
     id: `ses-${new Date(startedAt).getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     mode: 'situation', situationId, startedAt, updatedAt: startedAt, queue, index: 0, results: [],
+  };
+  await db.put('sessions', session);
+  return session;
+}
+
+/** Sesión de un diálogo de una situación en un papel (por defecto, quien responde primero). Null si no se puede practicar. */
+export async function startDialogueSession(db, situationId, dialogueIndex, { role, now, rng = Math.random } = {}) {
+  const situation = await db.get('items', situationId);
+  const dl = situation?.data?.dialogues?.[dialogueIndex];
+  if (!dl) return null;
+  const me = role ?? defaultRole(dl);
+  const queue = dialogueSteps(situation, dialogueIndex, { role: me, rng });
+  if (!queue.length) return null;
+  const startedAt = nowIso(now);
+  const session = {
+    id: `ses-${new Date(startedAt).getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    mode: 'dialogue', situationId, dialogueIndex, role: me, startedAt, updatedAt: startedAt, queue, index: 0, results: [],
   };
   await db.put('sessions', session);
   return session;
@@ -316,6 +350,18 @@ export async function submitAnswer(db, session, { result, userAnswer = '', categ
   const ops = [];
 
   const itemIds = e.kind === 'learn' ? [e.itemId] : (e.itemId ? [e.itemId] : e.itemIds ?? []);
+
+  // Un reintento (paso «Otra vez») es solo práctica: no cambia el repaso ni crea errores ni cuenta en el mapa.
+  // Un turno de diálogo tampoco toca repasos ni crea errores (no es un elemento de la biblioteca), pero sí cuenta
+  // como respuesta en el mapa y en la actividad.
+  if (current.retry || e.dialogue) {
+    const done = {
+      ...session, index: session.index + 1, updatedAt: stamp,
+      results: [...session.results, { index: session.index, result, itemId: itemIds[0] ?? null, at: stamp, ...(current.retry ? { retry: true } : {}) }],
+    };
+    await db.put('sessions', done);
+    return done;
+  }
   const reviews = new Map((await db.getAll('reviews')).map((r) => [r.itemId, r]));
   const byId = new Map((await db.getAll('items')).map((i) => [i.id, i]));
   const newReviews = new Map();
@@ -354,13 +400,23 @@ export async function submitAnswer(db, session, { result, userAnswer = '', categ
     ...session, index: session.index + 1, updatedAt: stamp,
     results: [...session.results, { index: session.index, result, itemId: itemIds[0] ?? null, at: stamp }],
   };
+  // Un fallo se reintenta unos pasos más tarde (una sola vez por elemento y sesión), siempre después del paso actual.
+  const retryTarget = (q) => q.exercise.itemId ?? q.exercise.itemIds?.[0];
+  if (result === 'again' && e.kind !== 'learn' && e.kind !== 'match' && itemIds[0]
+    && !session.queue.some((q) => q.retry && retryTarget(q) === itemIds[0])) {
+    const item = byId.get(itemIds[0]);
+    const exercise = ex.retryExercise(e, item, [...byId.values()].filter((i) => RECALL_TYPES.includes(i.type)));
+    const at = Math.min(session.index + 1 + RETRY_GAP, session.queue.length);
+    next.queue = [...session.queue.slice(0, at), { step: 'retry', retry: true, exercise }, ...session.queue.slice(at)];
+  }
   ops.push({ store: 'sessions', op: 'put', value: next });
   await db.batch(ops);
   return next;
 }
 
 export function sessionSummary(session) {
-  const total = session.results.length;
-  const wrong = session.results.filter((r) => r.result === 'again').length;
+  const results = session.results.filter((r) => !r.retry);
+  const total = results.length;
+  const wrong = results.filter((r) => r.result === 'again').length;
   return { total, wrong, right: total - wrong, finished: session.index >= session.queue.length };
 }

@@ -372,3 +372,10 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .token-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
 .btn-sm { min-height: 44px; padding: 6px 14px; font-size: var(--fs-sm); gap: 6px; }
 .btn-sm[aria-pressed='true'] { background: var(--primary-soft); border-color: var(--primary); }
+
+/* ---------- Diálogos interactivos (E8) ---------- */
+.chat { display: grid; gap: 8px; margin: 14px 0 4px; }
+.bubble { max-width: 88%; padding: 8px 12px; border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 4px; background: var(--surface-2); border: 1px solid var(--border); justify-self: start; }
+.bubble.mine { justify-self: end; background: var(--primary-soft); border-radius: var(--r-lg) var(--r-lg) 4px var(--r-lg); }
+.bubble .speaker { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.bubble-row { display: flex; align-items: center; gap: 8px; }
