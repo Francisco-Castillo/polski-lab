@@ -2,6 +2,13 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 5: corrector
+- **«Corregir mi texto»** en cada entrada guardada. Muestra sugerencias que aceptas o rechazas **una a una**; el texto corregido se recalcula con lo aceptado, se ve al lado del original y se guarda aparte (`corrected` + historial `corrections`). El original no se toca nunca.
+- **Reglas locales** (solo lo que se puede garantizar con los verbos de tu biblioteca): pronombre + infinitivo (*ja pracować* → *ja pracuję*), pronombre + forma de otra persona (*ja pracujesz*), infinitivo suelto (aviso: eliges la persona, no se corrige solo), diacríticos faltantes con una única lectura conocida (informativo: «no es un error»), palabra repetida, mayúscula inicial y signo final. Quitar el pronombre (*Dzisiaj pracuję*) es una sugerencia de **estilo** aparte. No revisa casos, género ni orden de palabras, y lo dice.
+- **Puente con ChatGPT** (opcional, sin API): «Copiar el prompt» (texto + nivel + reglas + formato JSON; la pantalla avisa de que copia tu texto), pegas la respuesta y la app la valida (JSON, tamaños, categorías, fragmentos que deben aparecer exactamente una vez en tu texto) y la trata siempre como texto. Aporta corrección, versión mejorada con traducción y vocabulario nuevo (cada palabra, a tu vocabulario como borrador sin revisar, origen `chatgpt`).
+- **Errores (opcional)**: una casilla, desmarcada por defecto, añade las sugerencias aceptadas a Errores (`rule` o `external`, con `journalId`, y en conjugación con verbo, tiempo y persona para «Tus puntos débiles»).
+- Sin cambios de `schemaVersion` ni de IndexedDB (usa los campos de la etapa 1). Archivos nuevos: `js/services/journal-checker.js`, `js/views/diario-corrector.js`. Service Worker `v43`.
+
 ### Mi diario — Etapa 4: diccionario contextual
 - **«Diccionario»** en Nueva entrada (panel desplegable): escribes una palabra o expresión en español (o en polaco) y ves cómo se dice, con ejemplo y traducción. Busca por todas las palabras, sin diferenciar mayúsculas ni diacríticos («mucho calor» → *bardzo gorąco*). También puedes **consultar lo que tienes seleccionado** en el texto.
 - **Solo cuando lo pides**: consultar no cambia ni traduce tu texto. **«Insertar en el texto»** pone la expresión en el cursor (o reemplaza solo la selección que consultaste). **«Guardar en mi vocabulario»** la añade a la biblioteca (origen `polskilab`, marcada `borrador-sin-revisar`), sin duplicar si ya existe, y la entrada la anota en `newWords` y la muestra como «Palabras nuevas».

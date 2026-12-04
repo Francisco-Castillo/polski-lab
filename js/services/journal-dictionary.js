@@ -60,11 +60,11 @@ export function searchDictionary(entries, query, { limit = 8 } = {}) {
  * elemento del mismo tipo y polaco, lo devuelve sin crear nada. Conserva la etiqueta de borrador.
  * Devuelve { item, created }.
  */
-export async function saveToVocabulary(db, bankItem, { now } = {}) {
+export async function saveToVocabulary(db, bankItem, { now, source = 'polskilab' } = {}) {
   const key = duplicateKey(bankItem);
   const existing = (await db.getAll('items')).find((i) => duplicateKey(i) === key);
   if (existing) return { item: existing, created: false };
   const { id, createdAt, updatedAt, ...fields } = bankItem;
-  const item = await createItem(db, { ...fields, id, source: 'polskilab', status: 'pending' }, now ? new Date(now).toISOString() : undefined);
+  const item = await createItem(db, { ...fields, id, source, status: 'pending' }, now ? new Date(now).toISOString() : undefined);
   return { item, created: true };
 }

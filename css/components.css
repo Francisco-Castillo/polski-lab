@@ -410,3 +410,14 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .dict > summary { min-height: 44px; font-weight: 800; font-family: var(--font-display); display: flex; align-items: center; }
 .dict-results { margin-top: 8px; }
 .dict-card { background: var(--surface-2); border-radius: var(--r-md); padding: 12px; margin: 8px 0; }
+
+/* ---------- Corrector del diario ---------- */
+.sug { margin: 10px 0; }
+.sug.on { background: var(--ok-bg); border-color: var(--ok-border); }
+.sug-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sug-change { font-size: var(--fs-md); margin: 8px 0 2px; }
+.sug-from { text-decoration: line-through; text-decoration-color: var(--bad); }
+.sug-to { font-weight: 800; color: var(--ok); }
+.sug-options { flex-wrap: wrap; overflow-x: visible; }
+.check-row { display: flex; gap: 8px; align-items: center; min-height: 44px; margin: 8px 0; }
+.check-row input { width: 22px; height: 22px; }

@@ -9,6 +9,7 @@ import { topicTitle, levelInfo } from '../services/journal-topics.js';
 import { createGuide, createLevelPanel } from './diario-guia.js';
 import { createVerbBank } from './diario-verbos.js';
 import { createDictionary } from './diario-diccionario.js';
+import { createCorrector } from './diario-corrector.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
 const DRAFT_KEY = 'polski-lab:diario-borrador';
@@ -92,6 +93,7 @@ async function entrada(root, id) {
     clear(body);
     const corrected = h('textarea', { 'aria-label': 'Versión corregida', lang: 'pl', rows: 6, placeholder: 'Escribe o pega aquí la versión corregida…' }, entry.corrected ?? '');
     const s = journal.entryStats(entry, marked);
+    const correctorBox = h('div');
     const newWordItems = (await Promise.all((entry.newWords ?? []).map((wid) => db.get('items', wid)))).filter(Boolean);
 
     add(body,
@@ -105,8 +107,18 @@ async function entrada(root, id) {
           h('div', { class: 'card' }, h('h3', {}, 'Original'), h('p', { class: 'pl pre' }, entry.original)),
           h('div', { class: 'card' }, h('h3', {}, 'Corregida'), h('p', { class: 'pl pre' }, entry.corrected)))
         : h('div', { class: 'card' }, h('h3', {}, 'Original'), h('p', { class: 'pl pre' }, entry.original)),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn btn-primary', type: 'button', 'aria-expanded': 'false', onclick: (e) => {
+        if (!correctorBox.firstChild) { add(correctorBox, createCorrector({ entry, db, onSaved: async () => { entry = await db.get('journal', id); paint(); } }).el); e.currentTarget.setAttribute('aria-expanded', 'true'); } else { clear(correctorBox); e.currentTarget.setAttribute('aria-expanded', 'false'); }
+      } }, 'Corregir mi texto')),
+      correctorBox,
+      entry.corrections?.length ? h('details', { class: 'card' }, h('summary', {}, `Historial de correcciones (${entry.corrections.length})`),
+        [...entry.corrections].reverse().map((c) => h('div', { class: 'dict-card' },
+          h('div', { class: 'muted small' }, fmtDate(c.at.slice(0, 10))),
+          h('p', { class: 'pl pre', lang: 'pl' }, c.text),
+          c.explanations?.length ? h('ul', {}, c.explanations.map((x) => h('li', { class: 'small' }, x))) : null,
+          c.improved ? h('p', {}, h('span', { class: 'muted small' }, 'Versión mejorada: '), h('span', { class: 'pl', lang: 'pl' }, c.improved), c.translation ? h('span', { class: 'muted' }, ` — ${c.translation}`) : null) : null))) : null,
       h('h3', {}, entry.corrected ? 'Editar versión corregida' : 'Añadir versión corregida'),
-      h('p', { class: 'muted small' }, 'Puede venir de un profesor, de ChatGPT o de ti. La app no corrige tu texto.'),
+      h('p', { class: 'muted small' }, 'Puede venir de un profesor, de ChatGPT, del corrector de arriba o de ti. La app nunca cambia tu texto sin que lo aceptes.'),
       corrected,
       h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: async () => {
         try { entry = await journal.updateEntry(db, id, { corrected: corrected.value }); toast('Versión corregida guardada.'); paint(); } catch (err) { toast(err.message, { ms: 6000 }); }

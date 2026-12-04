@@ -472,6 +472,58 @@ const withWords = (await ctx.db.getAll('journal')).find((e) => e.newWords?.lengt
 check(withWords?.newWords[0] === 'phrase-bardzo-goraco' && text().includes('Palabras nuevas') && text().includes('bardzo gorąco'), 'La entrada anota las palabras guardadas y las muestra');
 await ctx.db.remove('journal', withWords.id); await ctx.db.remove('items', 'phrase-bardzo-goraco');
 localStorage.removeItem('polski-lab:diario-borrador');
+// Corrector (etapa 5): reglas locales, aceptar/rechazar, guardar sin tocar el original y puente con ChatGPT.
+{
+  const { readFileSync: rf } = await import('node:fs');
+  const J5 = await import('../js/services/journal.js');
+  const verbs5 = JSON.parse(rf(new URL('../docs/packs/verbos-diario-a1.json', import.meta.url), 'utf8')).items;
+  for (const v of verbs5) await ctx.db.put('items', v);
+  const original5 = 'Dzisiaj ja pracować i potem jeść obiad.';
+  const e5 = await J5.createEntry(ctx.db, { original: original5, level: 1 });
+  await visit('/inicio'); // otra ruta primero: si el id coincide con la entrada anterior, la ruta no cambiaría
+  await visit(`/diario/${encodeURIComponent(e5.id)}`);
+  check(btn('Corregir mi texto', view) && !view.querySelector('.corrector'), 'La entrada ofrece «Corregir mi texto» (cerrado hasta pedirlo)');
+  btn('Corregir mi texto', view).click(); await sleep(100);
+  const cor = () => view.querySelector('.corrector');
+  check(cor().querySelectorAll('.sug').length === 3 && cor().textContent.includes('pracuję') && cor().textContent.includes('Revisa') && cor().textContent.includes('Quitar'), 'Muestra las sugerencias (pracować → pracuję, jeść, pronombre)');
+  const resultCard = () => cor().querySelector('.compare .card:last-child p').textContent;
+  check(resultCard() === original5, 'Sin aceptar nada, el texto corregido es igual al original');
+  btn('Aceptar todas estas', cor()).click(); await sleep(20);
+  check(resultCard() === 'Dzisiaj ja pracuję i potem jeść obiad.', 'Aceptar las de gramática cambia solo eso (el infinitivo avisado no se toca solo)');
+  [...cor().querySelectorAll('.sug-options .chip')].find((b) => b.textContent.startsWith('ja: jem')).click(); await sleep(20);
+  const styleCard = [...cor().querySelectorAll('.sug')].find((c) => c.textContent.includes('Quitar'));
+  [...styleCard.querySelectorAll('button')].find((b) => b.textContent === 'Aceptar').click(); await sleep(20);
+  check(resultCard() === 'Dzisiaj pracuję i potem jem obiad.', 'Con el aviso elegido y el estilo aceptado: el resultado del ejemplo');
+  check(cor().querySelector('.compare .card p').textContent === original5, 'El original se ve intacto al lado');
+  const cb = cor().querySelector('input[type="checkbox"]');
+  check(cb && !cb.checked, 'Añadir a Errores es opcional y empieza desmarcado');
+  cb.click(); await sleep(10);
+  btn('Guardar corrección', cor()).click(); await sleep(200);
+  const saved5 = await ctx.db.get('journal', e5.id);
+  const mk5 = (await ctx.db.getAll('mistakes')).filter((m) => m.journalId === e5.id);
+  check(saved5.original === original5 && saved5.corrected === 'Dzisiaj pracuję i potem jem obiad.' && saved5.corrections.length === 1 && saved5.corrections[0].explanations.length === 3, 'Guarda la corrección aparte y conserva el original');
+  check(mk5.length === 2 && mk5.every((m) => m.detection === 'rule' && m.category === 'conjugacion' && m.tense === 'present' && m.itemId), 'Los errores aceptados entran en Errores con detección «rule», tiempo y persona');
+  check(text().includes('Historial de correcciones (1)') && text().includes('Dzisiaj pracuję i potem jem obiad.'), 'La entrada muestra la corrección y su historial');
+
+  // Puente con ChatGPT.
+  btn('Corregir mi texto', view).click(); await sleep(100);
+  btn('Copiar el prompt', cor()).click(); await sleep(30);
+  check(cor().querySelector('textarea[aria-label="Prompt para ChatGPT"]').value.includes(original5), 'Sin portapapeles, muestra el prompt para copiarlo a mano');
+  type(cor().querySelector('textarea[aria-label="Respuesta de ChatGPT"]'), 'basura');
+  btn('Leer la respuesta', cor()).click(); await sleep(20);
+  check(!cor().querySelector('.seg'), 'Una respuesta inválida no cambia nada');
+  const reply5 = { corrected: 'Dzisiaj pracuję i potem jem obiad.', errors: [{ from: 'ja pracować', to: 'pracuję', kind: 'gramatica', category: 'conjugacion', explanation: 'Infinitivo → primera persona.' }], improved: 'Dzisiaj pracuję, a potem jem obiad w domu.', translation: 'Hoy trabajo y después almuerzo en casa.', newWords: [{ pl: 'w domu', es: 'en casa' }] };
+  type(cor().querySelector('textarea[aria-label="Respuesta de ChatGPT"]'), JSON.stringify(reply5));
+  btn('Leer la respuesta', cor()).click(); await sleep(30);
+  check(cor().querySelector('.seg') && cor().textContent.includes('Versión mejorada') && cor().textContent.includes('Hoy trabajo y después almuerzo en casa.'), 'Una respuesta válida muestra sugerencias, versión mejorada y traducción');
+  btn('Guardar', cor().querySelector('.card .example') ?? cor()).click(); await sleep(150);
+  const w5 = (await ctx.db.getAll('items')).find((i) => i.pl === 'w domu');
+  check(w5?.source === 'chatgpt' && w5.tags.includes('borrador-sin-revisar'), 'El vocabulario nuevo se guarda como borrador sin revisar');
+  for (const m of await ctx.db.getAll('mistakes')) if (m.journalId === e5.id) await ctx.db.remove('mistakes', m.id);
+  await ctx.db.remove('journal', e5.id);
+  for (const v of verbs5) await ctx.db.remove('items', v.id);
+  if (w5) await ctx.db.remove('items', w5.id);
+}
 await ctx.db.remove('journal', guided.id);
 localStorage.removeItem('polski-lab:diario-nivel');
 await visit('/diario/nuevo');

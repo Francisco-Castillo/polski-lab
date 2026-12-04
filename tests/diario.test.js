@@ -309,3 +309,179 @@ test('diccionario: las palabras guardadas se anotan en la entrada (newWords) sin
   assert(!('newWords' in plain));
   db.close();
 });
+
+// --- Etapa 5: corrector (reglas locales + puente con ChatGPT) ---
+import * as CK from '../js/services/journal-checker.js';
+
+const knowledgeOf = async (extra = []) => CK.buildKnowledge([...(await readJson(PACK)).items, ...extra]);
+const accept = (list, ...ids) => new Map(list.filter((s) => ids.includes(s.id)).map((s) => [s.id, s.to]));
+const find = (list, from, kind) => list.find((s) => s.from.trim() === from && (!kind || s.kind === kind));
+
+test('corrector: el ejemplo pedido (Dzisiaj ja pracować i potem jeść obiad) → pracuję / jem, conservando el pronombre', async () => {
+  const k = await knowledgeOf();
+  const text = 'Dzisiaj ja pracować i potem jeść obiad.';
+  const list = CK.checkText(text, k);
+  const prac = find(list, 'pracować', 'gramatica');
+  assertEqual([prac.to, prac.mistake], ['pracuję', { category: 'conjugacion', itemId: 'verb-pracowac', tense: 'present', person: 'ja' }]);
+  assert(prac.explanation.includes('infinitivo') && prac.explanation.includes('pracuję'));
+  const jesc = find(list, 'jeść', 'aviso');
+  assertEqual(jesc.options.map((o) => o.text), ['jem', 'jesz', 'je', 'jemy', 'jecie', 'jedzą'], 'el aviso ofrece las formas, sin corregir solo:');
+  assert(jesc.options[0].label.includes('como antes'), 'la persona de «ja» va primero');
+  assertEqual(CK.applyAccepted(text, list, accept(list, prac.id)), 'Dzisiaj ja pracuję i potem jeść obiad.', 'solo lo aceptado cambia:');
+  const all = new Map([[prac.id, 'pracuję'], [jesc.id, 'jem'], [find(list, 'ja', 'estilo').id, '']]);
+  assertEqual(CK.applyAccepted(text, list, all), 'Dzisiaj pracuję i potem jem obiad.', 'con la sugerencia de estilo, el resultado del ejemplo:');
+  assertEqual(find(list, 'ja', 'estilo').to, '');
+});
+
+test('corrector: forma de otra persona con pronombre (ja pracujesz, ty mam) y sin falsos positivos', async () => {
+  const k = await knowledgeOf();
+  const one = (t) => CK.checkText(t, k).filter((s) => s.kind === 'gramatica').map((s) => `${s.from}→${s.to}`);
+  assertEqual(one('Dzisiaj ja pracujesz.'), ['pracujesz→pracuję']);
+  assertEqual(one('Dzisiaj ty mam kota.'), ['mam→masz']);
+  assertEqual(one('Dzisiaj oni jedzą obiad.'), [], 'forma correcta:');
+  assertEqual(one('Dzisiaj ja pracuję.'), []);
+  assertEqual(one('Wczoraj ja pracowałem.'), [], 'el pasado no está en la tabla: no se toca:');
+  assertEqual(one('Dzisiaj ja jest w domu.'), ['jest→jestem'], 'forma de otra persona del mismo verbo:');
+});
+
+test('corrector: no toca infinitivos legítimos ni textos correctos', async () => {
+  const k = await knowledgeOf();
+  const aviso = (t) => CK.checkText(t, k).filter((s) => s.kind === 'aviso' || s.kind === 'gramatica');
+  assertEqual(aviso('Chcę pracować.'), []);
+  assertEqual(aviso('Dzisiaj lubię jeść.'), [], 'tras un verbo que lleva infinitivo:');
+  assertEqual(aviso('Nie lubię pracować.'), []);
+  assertEqual(aviso('Dzisiaj idę jeść.'), [], 'tras una forma verbal conocida:');
+  assertEqual(aviso('Pracować jest dobre.'), [], 'infinitivo como sujeto al abrir frase:');
+  assertEqual(CK.checkText('Dzisiaj pracuję i potem jem obiad.', k), []);
+  assertEqual(aviso('Dzisiaj pracować.').map((s) => s.from), ['pracować'], 'esto sí se avisa:');
+});
+
+test('corrector: sin verbos en la biblioteca no inventa nada (solo estilo)', () => {
+  const k = CK.buildKnowledge([]);
+  const list = CK.checkText('dzisiaj ja pracować', k);
+  assertEqual([...new Set(list.map((s) => s.kind))], ['estilo']);
+  assert(!list.some((s) => s.from === 'pracować'));
+});
+
+test('corrector: diacríticos solo con una lectura conocida; es informativo y no pisa palabras conocidas', () => {
+  const lib = [{ id: 'a', type: 'phrase', pl: 'Piję kawę', es: 'x' }, { id: 'b', type: 'word', pl: 'łąka', es: 'prado' }, { id: 'c', type: 'word', pl: 'laka', es: 'laca' },
+    { id: 'd', type: 'word', pl: 'kot', es: 'gato' }, { id: 'e', type: 'word', pl: 'się', es: 'se' }];
+  const k = CK.buildKnowledge(lib);
+  const o = (t) => CK.checkText(t, k).filter((s) => s.kind === 'ortografia');
+  const kawe = o('Mam kawe.')[0];
+  assertEqual([kawe.from, kawe.to, kawe.info], ['kawe', 'kawę', true]);
+  assert(kawe.explanation.includes('teclado sin caracteres polacos') && kawe.explanation.includes('rechaza la sugerencia'));
+  assertEqual(o('Pije kawe.').map((s) => s.from), ['Pije', 'kawe'], 'con poco vocabulario conocido puede sugerir de más: por eso se puede rechazar:');
+  assertEqual(o('Lubie kota.'), [], 'sin candidato conocido:');
+  assertEqual(o('Mam laka.'), [], 'laka es conocida: no se toca:');
+  assertEqual(o('Mam kota. Kawe.').map((s) => s.to), ['Kawę'], 'conserva la mayúscula:');
+  assertEqual(o('Mam sie dobrze.').map((s) => s.to), ['się']);
+  assertEqual(o('Mam kawę.'), []);
+});
+
+test('corrector: palabra repetida, mayúscula y signo final son estilo y se pueden aplicar', () => {
+  const k = CK.buildKnowledge([]);
+  const t = 'dzisiaj jem jem obiad\nW domu.';
+  const list = CK.checkText(t, k);
+  assertEqual(list.map((s) => [s.kind, s.from, s.to]), [['estilo', 'dzisiaj', 'Dzisiaj'], ['estilo', ' jem', ''], ['estilo', '', '.']]);
+  const all = new Map(list.map((s) => [s.id, s.to]));
+  assertEqual(CK.applyAccepted(t, list, all), 'Dzisiaj jem obiad.\nW domu.');
+  assertEqual(CK.applyAccepted(t, list, new Map()), t, 'sin aceptar nada, el texto no cambia:');
+  assertEqual(CK.checkText('Mam kota. Jest mały.', k), []);
+  assertEqual(CK.checkText('', k), []);
+});
+
+test('corrector: aplicar sugerencias no muta el original y las que se pisan se resuelven por prioridad', async () => {
+  const k = await knowledgeOf([{ id: 'z', type: 'word', pl: 'obiad', es: 'almuerzo' }]);
+  const t = 'ja pracować';
+  const frozen = `${t}`;
+  const list = CK.checkText(t, k);
+  CK.applyAccepted(t, list, new Map(list.map((s) => [s.id, s.to ?? s.options[0].text])));
+  assertEqual(t, frozen);
+  assert(list.every((s, i) => i === 0 || list[i - 1].start <= s.start), 'ordenadas por posición:');
+  const pr = find(list, 'ja');
+  assertEqual(pr?.kind, 'estilo', 'mayúscula de «ja» al abrir frase');
+  assert(!list.some((s) => s.kind === 'estilo' && s.from === 'ja ' ), 'no ofrece quitar el pronombre al abrir frase:');
+});
+
+test('puente: el prompt lleva el texto, el nivel y el formato de respuesta', () => {
+  const p = CK.buildPrompt({ text: '  Dzisiaj ja pracować.  ', level: 2 });
+  for (const s of ['A1-A2', 'intermedio', 'Dzisiaj ja pracować.', '"corrected"', '"errors"', '"improved"', '"translation"', '"newWords"', 'No añadas información', 'SOLO con un objeto JSON']) assert(p.includes(s), s);
+  assert(CK.buildPrompt({ text: 'x' }).includes('básico'));
+});
+
+const REPLY = {
+  corrected: 'Dzisiaj pracuję i potem jem obiad.',
+  errors: [
+    { from: 'ja pracować', to: 'pracuję', kind: 'gramática', category: 'conjugacion', explanation: 'Infinitivo → primera persona.' },
+    { from: 'jeść', to: 'jem', kind: 'gramatica', category: 'inventada', explanation: 'Primera persona.' },
+    { from: 'obiad', to: 'obiad w domu', kind: 'estilo', explanation: 'Detalle.' },
+    { from: 'nie está', to: 'x', kind: 'gramatica', explanation: 'No aparece.' },
+    { from: 'a', to: 'b', kind: 'gramatica' },
+    { from: 5, to: 'x' },
+  ],
+  improved: 'Dzisiaj pracuję, a potem jem obiad w domu.', translation: 'Hoy trabajo y después almuerzo en casa.',
+  newWords: [{ pl: 'w domu', es: 'en casa' }, { pl: '', es: 'x' }, { pl: 'x' }],
+};
+const ORIG = 'Dzisiaj ja pracować i potem jeść obiad.';
+
+test('puente: lee una respuesta válida (con ```json), localiza fragmentos y valida cada campo', () => {
+  const r = CK.parseReply('Aquí tienes:\n```json\n' + JSON.stringify(REPLY) + '\n```', ORIG);
+  assertEqual(r.ok, true);
+  assertEqual([r.corrected, r.improved, r.translation], [REPLY.corrected, REPLY.improved, REPLY.translation]);
+  assertEqual(r.newWords, [{ pl: 'w domu', es: 'en casa' }], 'solo palabras completas:');
+  const byFrom = (f) => r.suggestions.find((s) => s.from === f);
+  assertEqual([byFrom('ja pracować').kind, byFrom('ja pracować').start, byFrom('ja pracować').end], ['gramatica', 8, 19], '«gramática» con acento se normaliza:');
+  assertEqual(byFrom('ja pracować').mistake, { category: 'conjugacion' });
+  assertEqual(byFrom('jeść').mistake, undefined, 'categoría inventada → sin error asociado:');
+  assertEqual(byFrom('obiad').mistake, undefined, 'el estilo no crea errores:');
+  assertEqual(byFrom('nie está').manual, true);
+  assert(r.notes.some((n) => n.includes('aplicar solas')) && r.notes.some((n) => n.includes('no se pudo leer')));
+  const acc = new Map(r.suggestions.filter((s) => !s.manual).map((s) => [s.id, s.to]));
+  assertEqual(CK.applyAccepted(ORIG, r.suggestions, acc), 'Dzisiaj pracuję i potem jem obiad w domu.');
+});
+
+test('puente: respuestas inválidas se rechazan con un mensaje claro y el contenido nunca se ejecuta', () => {
+  assert(CK.parseReply('', ORIG).error.includes('Pega'));
+  assert(CK.parseReply('hola', ORIG).error.includes('JSON'));
+  assert(CK.parseReply('{ esto no es json }', ORIG).error.includes('no es un JSON válido'));
+  assert(CK.parseReply('[1,2]', ORIG).ok === false);
+  assert(CK.parseReply(`{"x":"${'a'.repeat(31000)}"}`, ORIG).error.includes('demasiado larga'));
+  const evil = CK.parseReply(JSON.stringify({ errors: [{ from: 'ja', to: '<img src=x onerror=alert(1)>', kind: 'estilo', explanation: '<script>x</script>' }], improved: '__proto__' }), ORIG);
+  assertEqual(evil.ok, true);
+  assertEqual(evil.suggestions[0].to, '<img src=x onerror=alert(1)>', 'se conserva como texto (la interfaz lo inserta como texto):');
+  assertEqual(CK.parseReply('{"errors":"no"}', ORIG).suggestions, []);
+  assertEqual(CK.parseReply(JSON.stringify({ errors: Array.from({ length: 80 }, (_, i) => ({ from: `w${i}`, to: 'x', kind: 'estilo' })) }), 'w1 w2').suggestions.filter((s) => !s.manual).length, 2);
+  assertEqual(CK.newWordItem({ pl: 'w domu', es: 'en casa' }).type, 'phrase');
+  assertEqual(CK.newWordItem({ pl: 'dom', es: 'casa' }).type, 'word');
+});
+
+test('corrección guardada: queda el original intacto, el texto corregido aparte y el historial; errores solo si se piden', async () => {
+  const db = await freshDb();
+  const e = await J.createEntry(db, { original: ORIG, level: 1 });
+  const m = { category: 'conjugacion', fragment: 'pracować', expected: 'pracuję', explanation: 'Infinitivo.', detection: 'rule', itemId: 'verb-pracowac', tense: 'present', person: 'ja' };
+  const r = await J.saveCorrection(db, e.id, { corrected: 'Dzisiaj pracuję i potem jem obiad.', explanations: ['Infinitivo.'], improved: 'Dzisiaj pracuję, a potem jem obiad w domu.', translation: 'Hoy trabajo.', newWords: ['w domu'], newWordIds: ['phrase-w-domu'], mistakes: [m], now: T('2026-12-03T10:00:00Z') });
+  const s = await db.get('journal', e.id);
+  assertEqual([s.original, s.corrected, s.newWords], [ORIG, 'Dzisiaj pracuję i potem jem obiad.', ['phrase-w-domu']]);
+  assertEqual(s.corrections, [{ text: 'Dzisiaj pracuję i potem jem obiad.', explanations: ['Infinitivo.'], improved: 'Dzisiaj pracuję, a potem jem obiad w domu.', translation: 'Hoy trabajo.', newWords: ['w domu'], at: '2026-12-03T10:00:00.000Z' }]);
+  const [mk] = await J.mistakesOf(db, e.id);
+  assertEqual([mk.journalId, mk.detection, mk.category, mk.itemId, mk.tense, mk.person, mk.userAnswer, mk.expected, mk.exerciseKind], [e.id, 'rule', 'conjugacion', 'verb-pracowac', 'present', 'ja', 'pracować', 'pracuję', 'journal']);
+  assertEqual(r.mistakes.length, 1);
+  await J.saveCorrection(db, e.id, { corrected: 'Dzisiaj pracuję i potem jeść obiad.' });
+  const s2 = await db.get('journal', e.id);
+  assertEqual([s2.corrections.length, (await J.mistakesOf(db, e.id)).length, s2.original], [2, 1, ORIG], 'sin mistakes pedidos no se crean:');
+  assertEqual((await validateEnvelope({ format: 'polski-lab', schemaVersion: 2, exportKind: 'partial', items: [], journal: [s2] })).errors, []);
+  db.close();
+});
+
+test('corrección guardada: sin cambios no se guarda; solo la versión mejorada sí; límite de 50', async () => {
+  const db = await freshDb();
+  const e = await J.createEntry(db, { original: 'Mam kota.' });
+  await assertThrows(() => J.saveCorrection(db, e.id, { corrected: 'Mam kota.' }), 'nada que guardar');
+  await assertThrows(() => J.saveCorrection(db, 'no-existe', { corrected: 'x' }), 'No existe');
+  const r = await J.saveCorrection(db, e.id, { corrected: 'Mam kota.', improved: 'Mam małego kota.' });
+  assertEqual([r.entry.corrected, r.entry.corrections[0].text, r.entry.corrections[0].improved], [undefined, 'Mam kota.', 'Mam małego kota.'], 'solo mejorada: sin texto corregido inventado:');
+  await db.put('journal', { ...(await db.get('journal', e.id)), corrections: Array.from({ length: 50 }, () => ({ text: 'x' })) });
+  await assertThrows(() => J.saveCorrection(db, e.id, { corrected: 'Otra cosa.' }), 'máximo de 50');
+  db.close();
+});

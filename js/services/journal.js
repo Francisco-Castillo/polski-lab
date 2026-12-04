@@ -125,3 +125,37 @@ export function entryStats(entry, mistakes = []) {
     corrected: Boolean(entry.corrected),
   };
 }
+
+/**
+ * Guarda una corrección en la entrada, en una sola transacción. El original no se toca: `corrected` es
+ * un campo aparte y la corrección se añade al historial (`corrections`). Si se piden, crea también los
+ * errores aceptados (detección `rule` o `external`) para que cuenten en Errores y en la práctica.
+ * `mistakes`: [{ category, fragment, expected, explanation, detection, itemId?, tense?, person? }].
+ */
+export async function saveCorrection(db, entryId, { corrected, explanations = [], improved, translation, newWords = [], newWordIds = [], mistakes = [], now } = {}) {
+  const entry = await db.get('journal', entryId);
+  if (!entry) throw new JournalError('No existe esa entrada.');
+  const fixed = typeof corrected === 'string' && corrected.trim() && corrected.trim() !== entry.original.trim() ? corrected.trim() : null;
+  if (!fixed && !improved) throw new JournalError('No hay nada que guardar: acepta alguna sugerencia o usa una versión mejorada.');
+  if ((entry.corrections ?? []).length >= 50) throw new JournalError('Esta entrada ya tiene el máximo de 50 correcciones.');
+  const record = { text: fixed ?? entry.corrected ?? entry.original };
+  if (explanations.length) record.explanations = explanations;
+  if (improved) record.improved = improved;
+  if (translation) record.translation = translation;
+  if (newWords.length) record.newWords = newWords;
+  record.at = nowIso(now);
+  const next = { ...entry, updatedAt: record.at, corrections: [...(entry.corrections ?? []), record] };
+  if (fixed) next.corrected = fixed;
+  if (newWordIds.length) next.newWords = [...new Set([...(entry.newWords ?? []), ...newWordIds])];
+  const { errors } = validateJournalEntry(next);
+  if (errors.length) throw new JournalError(errors.map((e) => `${e.path}: ${e.message}`).join(' | '));
+  const created = mistakes.map((m) => ({
+    ...newMistake({
+      category: m.category, userAnswer: m.fragment, expected: m.expected, explanation: m.explanation, detection: m.detection,
+      exerciseKind: 'journal', itemId: m.itemId, tense: m.tense, person: m.person,
+    }, now ?? new Date()),
+    journalId: entryId,
+  }));
+  await db.batch([...created.map((value) => ({ store: 'mistakes', op: 'put', value })), { store: 'journal', op: 'put', value: next }]);
+  return { entry: next, mistakes: created };
+}
