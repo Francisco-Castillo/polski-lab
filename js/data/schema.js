@@ -14,6 +14,8 @@ export const EXPORT_KINDS = ['library', 'backup', 'partial'];
 // Cómo se supo que algo es un error: contra una respuesta esperada documentada, por una regla simple
 // verificable (diacrítico, errata, orden), clasificado por la persona o corregido por una fuente externa.
 export const DETECTIONS = ['expected', 'rule', 'user', 'external'];
+// Diario: nivel de escritura (1 básico, 2 intermedio, 3 expresivo). Orienta, no bloquea.
+export const JOURNAL_LEVELS = [1, 2, 3];
 export const CHANGE_REASONS = ['edit', 'replace', 'delete', 'restore'];
 
 export const EXERCISE_KINDS = ['translate', 'build', 'order', 'fill'];

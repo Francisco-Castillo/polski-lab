@@ -2,6 +2,11 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 1: datos de la escritura guiada
+- Las entradas del diario admiten campos **opcionales** nuevos: `topic`, `level` (1 a 3), `answers`, `corrections` y `newWords` (ver DATA_FORMAT.md). Las entradas anteriores siguen siendo válidas y no se modifican; `schemaVersion` sigue en 2.
+- `createEntry` acepta tema, nivel y respuestas; `updateEntry` permite añadir `corrections` y `newWords`. El original, la fecha, el id, el tema, el nivel y las respuestas no se pueden cambiar tras crear la entrada.
+- La exportación en Markdown incluye tema, nivel, respuestas y correcciones. El JSON y el backup ya los transportaban (guardan la entrada completa). Sin cambios en la interfaz. Pruebas nuevas en `tests/diario.test.js`. Service Worker `v39`.
+
 ### Evolución interactiva — E8: diálogos interactivos
 - En cada situación de Supervivencia, junto a cada diálogo: **«Practicar como …»** (un botón por papel). La otra persona habla en burbujas (con botón para escucharla) y tú respondes tu turno: ordenas la frase (3 o más palabras), eliges entre otras líneas reales de la situación (respuestas cortas) o escribes (si no hay suficientes líneas).
 - Un turno no toca repasos ni crea errores (no es un elemento de la biblioteca), pero cuenta como respuesta en el mapa de conocimientos y en la actividad; el resumen muestra lo que fallaste. Sin cambios de IndexedDB ni de `schemaVersion` (nuevo `mode: "dialogue"`, documentado). Pruebas nuevas. Service Worker `v38`.

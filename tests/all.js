@@ -7,6 +7,7 @@ import './etapa1.test.js';
 import './etapa2.test.js';
 import './etapa3.test.js';
 import './etapa4.test.js';
+import './diario.test.js';
 import './etapa5.test.js';
 import './verbos.test.js';
 import './interactivos.test.js';

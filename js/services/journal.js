@@ -14,6 +14,9 @@ export class JournalError extends Error {
   }
 }
 
+// Lo único que puede cambiar tras crear la entrada: el original, la fecha y el id nunca.
+const UPDATABLE_FIELDS = ['corrected', 'explanations', 'corrections', 'newWords'];
+
 const nowIso = (now) => new Date(now ?? Date.now()).toISOString();
 
 /** Cuenta frases (terminadas en . ! ? … o el final del texto). Solo orienta: no impone nada. */
@@ -41,13 +44,17 @@ function newId(date, taken) {
 }
 
 /** Guarda una entrada nueva. `date` (YYYY-MM-DD) por defecto es hoy. */
-export async function createEntry(db, { original, date, now } = {}) {
+export async function createEntry(db, { original, date, now, topic, level, answers } = {}) {
   const text = String(original ?? '').trim();
   if (!text) throw new JournalError('Escribe algo antes de guardar.');
   const stamp = nowIso(now);
   const day = date ?? dayKey(now ?? Date.now());
   const taken = new Set((await db.getAll('journal')).map((e) => e.id));
   const entry = { id: newId(day, taken), date: day, createdAt: stamp, updatedAt: stamp, original: text, source: 'manual' };
+  // Escritura guiada (opcionales): solo se guardan si la persona los usó.
+  if (topic) entry.topic = topic;
+  if (level) entry.level = level;
+  if (answers?.length) entry.answers = answers;
   const { errors } = validateJournalEntry(entry);
   if (errors.length) throw new JournalError(errors.map((e) => `${e.path}: ${e.message}`).join(' | '));
   await db.put('journal', entry);
@@ -55,14 +62,14 @@ export async function createEntry(db, { original, date, now } = {}) {
 }
 
 /**
- * Actualiza la versión corregida y/o las explicaciones. El original, la fecha y el id son
+ * Actualiza la versión corregida, las explicaciones, las correcciones del entrenador y las palabras nuevas. El original, la fecha y el id son
  * inmutables: intentar cambiarlos es un error, no se ignora en silencio.
  */
 export async function updateEntry(db, id, changes, { now } = {}) {
   const current = await db.get('journal', id);
   if (!current) throw new JournalError('No existe esa entrada.');
   for (const k of Object.keys(changes)) {
-    if (!['corrected', 'explanations'].includes(k)) throw new JournalError(`El campo «${k}» no se puede modificar: el texto original se conserva tal como lo escribiste.`);
+    if (!UPDATABLE_FIELDS.includes(k)) throw new JournalError(`El campo «${k}» no se puede modificar: el texto original se conserva tal como lo escribiste.`);
   }
   const next = { ...current, ...changes, updatedAt: nowIso(now) };
   if (typeof next.corrected === 'string' && !next.corrected.trim()) delete next.corrected;

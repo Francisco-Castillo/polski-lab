@@ -60,7 +60,7 @@ Si el archivo trae `checksum` y no coincide, la importación se bloquea salvo qu
 | Backup completo | `backup`: elementos, repasos, errores, sesiones, diario, versiones anteriores y ajustes |
 | Biblioteca / Vocabulario / Frases / Gramática / Verbos / Ejercicios / Categoría | Solo `items` filtrados |
 | Errores | `mistakes` (`items` vacío) |
-| Diario | `journal` (`items` vacío), en JSON; también Markdown legible (solo lectura) |
+| Diario | `journal` (`items` vacío), en JSON; también Markdown legible (solo lectura; incluye tema, nivel, respuestas guiadas y correcciones si existen) |
 | Progreso | `reviews` y `sessions` (`items` vacío) |
 | CSV | Vocabulario y frases |
 | Markdown | Gramática, apuntes y situaciones (solo exportación) |

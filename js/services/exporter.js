@@ -70,9 +70,18 @@ export async function exportJournalMarkdown(db, { now = new Date() } = {}) {
   const lines = ['# Polski Lab — Diario', '', `Exportado: ${new Date(now).toISOString().slice(0, 10)}`, ''];
   for (const e of entries) {
     lines.push(`## ${e.date}`, '', '**Original**', '', ...e.original.split('\n').map((l) => `> ${l}`), '');
+    if (e.topic || e.level) lines.push(`_${[e.topic && `Tema: ${e.topic}`, e.level && `Nivel de escritura: ${e.level}`].filter(Boolean).join(' · ')}_`, '');
+    for (const a of e.answers ?? []) lines.push(`- ${a.q}${a.qEs ? ` (${a.qEs})` : ''} → ${a.a}`);
+    if (e.answers?.length) lines.push('');
     if (e.corrected) lines.push('**Versión corregida**', '', ...e.corrected.split('\n').map((l) => `> ${l}`), '');
     for (const x of e.explanations ?? []) lines.push(`- ${x.text}`);
     if (e.explanations?.length) lines.push('');
+    for (const c of e.corrections ?? []) {
+      lines.push('**Corrección**', '', ...c.text.split('\n').map((l) => `> ${l}`), '');
+      for (const x of c.explanations ?? []) lines.push(`- ${x}`);
+      if (c.improved) lines.push('', `Versión mejorada: ${c.improved}${c.translation ? ` — ${c.translation}` : ''}`);
+      lines.push('');
+    }
     lines.push(`<!-- id: ${e.id} -->`, '');
   }
   return lines.join('\n');

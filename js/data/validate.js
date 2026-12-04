@@ -328,6 +328,43 @@ function checkSession(s, path, r) {
   date(s, 'startedAt', path, r);
 }
 
+/** Campos opcionales de la escritura guiada y del corrector (todos admiten ausencia: entradas antiguas). */
+function checkJournalGuided(e, path, r) {
+  text(e, 'topic', path, r);
+  const lv = e.level;
+  if (lv !== undefined && lv !== null && !S.JOURNAL_LEVELS.includes(lv)) r.error(`${path}.level`, `Debe ser ${S.JOURNAL_LEVELS.join(', ')}.`);
+  stringArray(e, 'newWords', path, r, { max: 200 });
+  if (e.answers !== undefined && e.answers !== null) {
+    if (!Array.isArray(e.answers)) r.error(`${path}.answers`, 'Debe ser una lista de { q, a }.');
+    else {
+      if (e.answers.length > 100) r.error(`${path}.answers`, 'Máximo 100 respuestas.');
+      e.answers.forEach((x, i) => {
+        const xp = `${path}.answers[${i}]`;
+        if (!isObj(x)) return r.error(xp, 'Cada respuesta debe ser un objeto { q, a }.');
+        text(x, 'q', xp, r, { required: true });
+        text(x, 'a', xp, r, { required: true });
+        text(x, 'qEs', xp, r);
+      });
+    }
+  }
+  if (e.corrections !== undefined && e.corrections !== null) {
+    if (!Array.isArray(e.corrections)) r.error(`${path}.corrections`, 'Debe ser una lista de correcciones.');
+    else {
+      if (e.corrections.length > 50) r.error(`${path}.corrections`, 'Máximo 50 correcciones.');
+      e.corrections.forEach((x, i) => {
+        const xp = `${path}.corrections[${i}]`;
+        if (!isObj(x)) return r.error(xp, 'Cada corrección debe ser un objeto.');
+        text(x, 'text', xp, r, { required: true });
+        text(x, 'improved', xp, r);
+        text(x, 'translation', xp, r);
+        stringArray(x, 'explanations', xp, r, { max: 50 });
+        stringArray(x, 'newWords', xp, r, { max: 50 });
+        date(x, 'at', xp, r);
+      });
+    }
+  }
+}
+
 function checkJournal(e, path, r) {
   if (!isObj(e)) return r.error(path, 'Debe ser un objeto.');
   if (!(isStr(e.id) && ID_RE.test(e.id))) r.error(`${path}.id`, 'Identificador obligatorio y válido.');
@@ -338,6 +375,7 @@ function checkJournal(e, path, r) {
   oneOf(e, 'source', S.SOURCES, path, r);
   date(e, 'createdAt', path, r);
   date(e, 'updatedAt', path, r);
+  checkJournalGuided(e, path, r);
   if (e.explanations !== undefined && e.explanations !== null) {
     if (!Array.isArray(e.explanations)) r.error(`${path}.explanations`, 'Debe ser una lista de { text, mistakeId }.');
     else {
