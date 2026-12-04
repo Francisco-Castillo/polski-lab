@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 7: cierre
+- README con la sección «Mi diario». Revisión de objetivos táctiles (≥44 px), tabla de comparación con desplazamiento horizontal y precache completo del Service Worker. Sin cambios de código funcional ni de formato.
+
 ### Mi diario — Etapa 6: historial y progreso
 - **Lista del Diario**: cuatro cifras reales arriba (entradas, palabras escritas, verbos utilizados y palabras nuevas) y, en «Detalle de tu progreso», barras de palabras por entrada (las últimas 12), los verbos que has usado (con en cuántas entradas) y cuántas entradas tienen versión corregida.
 - **Comparar entradas**: eliges dos (por defecto, la más antigua y la más reciente) y ves, en orden cronológico, palabras, frases, palabras distintas, verbos distintos, conectores y errores marcados, con el cambio y una frase neutra («5 palabras más, 2 verbos más…»; sin crecimiento no se juzga), más los dos textos originales.
