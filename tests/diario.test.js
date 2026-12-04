@@ -241,3 +241,71 @@ test('verbos del diario: el paquete pasa por la bandeja sin tocar la biblioteca;
   assertEqual(VB.bankVerbs(await db.getAll('items')).length, 1, 'hasta aprobarlos no están en la biblioteca:');
   db.close();
 });
+
+// --- Etapa 4: diccionario contextual ---
+import * as DI from '../js/services/journal-dictionary.js';
+
+const EXPR = 'docs/packs/expresiones-diario-a1.json';
+
+test('diccionario: el banco básico es válido, con ejemplos traducidos, ids únicos y marcado como borrador', async () => {
+  const pack = await readJson(EXPR);
+  assertEqual(validateEnvelope(pack).errors, []);
+  assert(pack.items.length >= 40);
+  assertEqual(new Set(pack.items.map((i) => i.id)).size, pack.items.length);
+  for (const i of pack.items) {
+    assert(['word', 'phrase'].includes(i.type) && i.pl && i.es && i.examples?.length && i.examples.every((x) => x.pl && x.es), i.id);
+    assert(i.tags.includes('borrador-sin-revisar') && i.source === 'polskilab', i.id);
+  }
+  const hot = pack.items.find((i) => i.pl === 'bardzo gorąco');
+  assertEqual([hot.es, hot.examples[0].pl, hot.examples[0].es], ['mucho calor', 'Dzisiaj jest bardzo gorąco.', 'Hoy hace mucho calor.'], 'el ejemplo del pedido:');
+});
+
+test('diccionario: encuentra «mucho calor» → bardzo gorąco, sin diacríticos y también desde el polaco', async () => {
+  const bank = (await readJson(EXPR)).items;
+  const entries = DI.dictionaryEntries([], bank);
+  assertEqual(DI.searchDictionary(entries, 'mucho calor').map((e) => e.item.pl), ['bardzo gorąco']);
+  assertEqual(DI.searchDictionary(entries, 'MUCHO   Calor').map((e) => e.item.pl), ['bardzo gorąco']);
+  assertEqual(DI.searchDictionary(entries, 'calor')[0].item.pl, 'ciepło', 'la que empieza por la consulta va antes:');
+  assert(DI.searchDictionary(entries, 'calor').some((e) => e.item.pl === 'bardzo gorąco'));
+  assertEqual(DI.searchDictionary(entries, 'goraco')[0].item.pl, 'bardzo gorąco');
+  assertEqual(DI.searchDictionary(entries, 'estoy cansado')[0].item.pl, 'jestem zmęczony');
+  assertEqual(DI.searchDictionary(entries, 'xyzzy'), []);
+  assertEqual(DI.searchDictionary(entries, '   '), []);
+  assert(DI.searchDictionary(entries, 'a', { limit: 3 }).length <= 3);
+});
+
+test('diccionario: la biblioteca gana sobre el banco y los elementos sin traducción o de otro tipo no cuentan', () => {
+  const lib = [
+    { id: 'phrase-bardzo-goraco', type: 'phrase', pl: 'bardzo gorąco', es: 'muuucho calor (mío)' },
+    { id: 'w', type: 'word', pl: 'kot', es: 'gato' }, { id: 'x', type: 'word', pl: 'pies' },
+    { id: 's', type: 'situation', pl: 'Sklep', es: 'tienda' }, { id: 'g', type: 'grammar', pl: 'Casos', es: 'casos' },
+  ];
+  const bank = [{ id: 'phrase-bardzo-goraco', type: 'phrase', pl: 'bardzo gorąco', es: 'mucho calor' }, { id: 'phrase-zimno', type: 'phrase', pl: 'zimno', es: 'frío' }];
+  const e = DI.dictionaryEntries(lib, bank);
+  assertEqual(e.map((x) => `${x.origin}:${x.item.pl}`), ['library:bardzo gorąco', 'library:kot', 'bank:zimno']);
+  assertEqual(DI.searchDictionary(e, 'calor')[0].item.es, 'muuucho calor (mío)');
+});
+
+test('diccionario: guardar en el vocabulario crea un elemento del usuario, conserva el borrador y no duplica', async () => {
+  const db = await freshDb();
+  const item = (await readJson(EXPR)).items.find((i) => i.pl === 'bardzo gorąco');
+  const a = await DI.saveToVocabulary(db, item);
+  assertEqual([a.created, a.item.id, a.item.source, a.item.status], [true, item.id, 'polskilab', 'pending']);
+  assert(a.item.tags.includes('borrador-sin-revisar') && a.item.createdAt);
+  assertEqual((await db.get('items', item.id)).es, 'mucho calor');
+  const b = await DI.saveToVocabulary(db, item);
+  assertEqual([b.created, await db.count('items')], [false, 1]);
+  await db.put('items', { id: 'otro-id', type: 'phrase', pl: 'Bardzo goraco', es: 'mío' });
+  const c = await DI.saveToVocabulary(db, { ...item, id: 'nuevo' });
+  assertEqual(c.created, false, 'mismo tipo y polaco sin diacríticos = ya lo tienes:');
+  db.close();
+});
+
+test('diccionario: las palabras guardadas se anotan en la entrada (newWords) sin repetirse', async () => {
+  const db = await freshDb();
+  const e = await J.createEntry(db, { original: 'Dzisiaj jest bardzo gorąco.', newWords: ['phrase-bardzo-goraco', 'phrase-bardzo-goraco', 'word-zimno'] });
+  assertEqual(e.newWords, ['phrase-bardzo-goraco', 'word-zimno']);
+  const plain = await J.createEntry(db, { original: 'Mam kota.', newWords: [] });
+  assert(!('newWords' in plain));
+  db.close();
+});

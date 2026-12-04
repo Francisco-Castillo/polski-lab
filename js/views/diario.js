@@ -8,6 +8,7 @@ import * as journal from '../services/journal.js';
 import { topicTitle, levelInfo } from '../services/journal-topics.js';
 import { createGuide, createLevelPanel } from './diario-guia.js';
 import { createVerbBank } from './diario-verbos.js';
+import { createDictionary } from './diario-diccionario.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
 const DRAFT_KEY = 'polski-lab:diario-borrador';
@@ -60,17 +61,19 @@ function nuevo(root) {
   const changed = () => { saveDraft(area.value); paint(); };
   const guide = createGuide({ area, onTextChange: changed });
   const verbBank = createVerbBank({ area, onInsert: () => changed() });
+  const newWords = new Set(); // vocabulario guardado desde el diccionario mientras se escribe
+  const dictionary = createDictionary({ area, onInsert: () => changed(), onSaved: (item) => newWords.add(item.id) });
   area.addEventListener('input', changed);
   paint();
   add(root, pageHead('Nueva entrada', { back: '#/diario' }),
     h('p', { class: 'muted small' }, 'Escribe en polaco, sin traductor. Se guarda exactamente lo que escribas; podrás añadir una versión corregida después.'),
-    guide.el, area, hint, verbBank.el, levels.el,
+    guide.el, area, hint, verbBank.el, dictionary.el, levels.el,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn', href: '#/diario' }, 'Cancelar'),
       h('button', { class: 'btn btn-cta', onclick: async () => {
         try {
           const topic = guide.getTopic();
-          const entry = await journal.createEntry(db, { original: area.value, topic: topic?.id, level: levels.getLevel(), answers: guide.getAnswers() });
+          const entry = await journal.createEntry(db, { original: area.value, topic: topic?.id, level: levels.getLevel(), answers: guide.getAnswers(), newWords: [...newWords] });
           saveDraft('');
           toast('Entrada guardada.');
           go(`/diario/${encodeURIComponent(entry.id)}`);
@@ -89,10 +92,12 @@ async function entrada(root, id) {
     clear(body);
     const corrected = h('textarea', { 'aria-label': 'Versión corregida', lang: 'pl', rows: 6, placeholder: 'Escribe o pega aquí la versión corregida…' }, entry.corrected ?? '');
     const s = journal.entryStats(entry, marked);
+    const newWordItems = (await Promise.all((entry.newWords ?? []).map((wid) => db.get('items', wid)))).filter(Boolean);
 
     add(body,
       h('p', { class: 'muted small' }, `${s.sentences} ${s.sentences === 1 ? 'frase' : 'frases'} · ${s.words} palabras`),
       entry.topic || entry.level ? h('div', { class: 'btn-row tight' }, entry.topic ? h('span', { class: 'badge' }, topicTitle(entry.topic)) : null, entry.level ? h('span', { class: 'badge badge-soft' }, `Nivel ${entry.level} · ${levelInfo(entry.level).label}`) : null) : null,
+      newWordItems.length ? h('p', {}, h('span', { class: 'muted small' }, 'Palabras nuevas: '), newWordItems.map((w) => h('a', { class: 'badge', href: `#/biblioteca/item/${encodeURIComponent(w.id)}` }, w.pl))) : null,
       entry.answers?.length ? h('details', { class: 'card' }, h('summary', {}, `Respuestas guiadas (${entry.answers.length})`),
         h('ul', { class: 'list' }, entry.answers.map((x) => h('li', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 'muted small' }, `${x.q}${x.qEs ? ` — ${x.qEs}` : ''}`), h('div', { class: 'pl' }, x.a)))))) : null,
       entry.corrected

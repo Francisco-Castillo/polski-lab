@@ -405,3 +405,8 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .verb-form { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-md); background: var(--surface); color: var(--text); cursor: pointer; text-align: left; }
 .verb-form:hover { border-color: var(--primary); background: var(--primary-soft); }
 .verb-form .pl { font-weight: 700; font-size: var(--fs-md); }
+
+/* ---------- Diccionario del diario ---------- */
+.dict > summary { min-height: 44px; font-weight: 800; font-family: var(--font-display); display: flex; align-items: center; }
+.dict-results { margin-top: 8px; }
+.dict-card { background: var(--surface-2); border-radius: var(--r-md); padding: 12px; margin: 8px 0; }

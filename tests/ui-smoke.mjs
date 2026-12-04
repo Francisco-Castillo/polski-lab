@@ -443,6 +443,35 @@ check(ed3.value === 'Dzisiaj ja mam' && localStorage.getItem('polski-lab:diario-
 type(view.querySelector('.verb-bank input[type="search"]'), 'zzz'); await sleep(20);
 check(!view.querySelector('.verb-detail') && view.querySelector('.verb-bank').textContent.includes('Ningún verbo coincide'), 'La búsqueda filtra los verbos');
 type(ed3, ''); 
+// Diccionario contextual (etapa 4): consultar, insertar y guardar en el vocabulario, sin tocar el texto solo.
+{
+  const { readFileSync: rf } = await import('node:fs');
+  globalThis.fetch = async (u) => (String(u).includes('expresiones-diario') ? { ok: true, json: async () => JSON.parse(rf(new URL('../docs/packs/expresiones-diario-a1.json', import.meta.url), 'utf8')) } : { ok: false });
+}
+await visit('/diario/nuevo'); await sleep(40);
+const dict = view.querySelector('.dict');
+check(dict?.textContent.includes('Diccionario'), 'El editor ofrece el diccionario');
+dict.open = true; dict.dispatchEvent(new window.Event('toggle')); await sleep(80);
+const ed4 = view.querySelector('textarea[aria-label="Tu entrada del diario"]');
+type(ed4, 'Dzisiaj jest mucho calor.');
+const textBeforeLookup = ed4.value;
+type(dict.querySelector('input[type="search"]'), 'mucho calor'); await sleep(20);
+check(dict.querySelector('.dict-card .verb-pl')?.textContent === 'bardzo gorąco' && dict.textContent.includes('Dzisiaj jest bardzo gorąco.') && dict.textContent.includes('Hoy hace mucho calor.'), 'Consultar «mucho calor» da bardzo gorąco con ejemplo y traducción');
+check(ed4.value === textBeforeLookup, 'Consultar no cambia el texto escrito');
+ed4.setSelectionRange(13, 24);
+btn('Consultar lo que tengo seleccionado', dict).click(); await sleep(20);
+check(dict.querySelector('input[type="search"]').value === 'mucho calor', 'Puede consultar el texto seleccionado');
+btn('Insertar en el texto', dict).click(); await sleep(20);
+check(ed4.value === 'Dzisiaj jest bardzo gorąco.', 'Insertar reemplaza solo la selección consultada');
+btn('Guardar en mi vocabulario', dict).click(); await sleep(150);
+check((await ctx.db.get('items', 'phrase-bardzo-goraco'))?.es === 'mucho calor' && !btn('Guardar en mi vocabulario', dict), 'Guardar lo añade al vocabulario y deja de ofrecerse');
+type(dict.querySelector('input[type="search"]'), 'xyzzy'); await sleep(20);
+check(dict.textContent.includes('No encontré'), 'Sin resultados lo dice claramente');
+btn('Guardar', view).click(); await sleep(150);
+const withWords = (await ctx.db.getAll('journal')).find((e) => e.newWords?.length);
+check(withWords?.newWords[0] === 'phrase-bardzo-goraco' && text().includes('Palabras nuevas') && text().includes('bardzo gorąco'), 'La entrada anota las palabras guardadas y las muestra');
+await ctx.db.remove('journal', withWords.id); await ctx.db.remove('items', 'phrase-bardzo-goraco');
+localStorage.removeItem('polski-lab:diario-borrador');
 await ctx.db.remove('journal', guided.id);
 localStorage.removeItem('polski-lab:diario-nivel');
 await visit('/diario/nuevo');

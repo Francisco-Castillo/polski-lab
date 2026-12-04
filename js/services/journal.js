@@ -44,7 +44,7 @@ function newId(date, taken) {
 }
 
 /** Guarda una entrada nueva. `date` (YYYY-MM-DD) por defecto es hoy. */
-export async function createEntry(db, { original, date, now, topic, level, answers } = {}) {
+export async function createEntry(db, { original, date, now, topic, level, answers, newWords } = {}) {
   const text = String(original ?? '').trim();
   if (!text) throw new JournalError('Escribe algo antes de guardar.');
   const stamp = nowIso(now);
@@ -55,6 +55,7 @@ export async function createEntry(db, { original, date, now, topic, level, answe
   if (topic) entry.topic = topic;
   if (level) entry.level = level;
   if (answers?.length) entry.answers = answers;
+  if (newWords?.length) entry.newWords = [...new Set(newWords)];
   const { errors } = validateJournalEntry(entry);
   if (errors.length) throw new JournalError(errors.map((e) => `${e.path}: ${e.message}`).join(' | '));
   await db.put('journal', entry);

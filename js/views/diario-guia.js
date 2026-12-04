@@ -8,10 +8,10 @@ const LEVEL_KEY = 'polski-lab:diario-nivel';
 export const readLevel = () => { try { const n = Number(localStorage.getItem(LEVEL_KEY)); return [1, 2, 3].includes(n) ? n : 1; } catch { return 1; } };
 const saveLevel = (n) => { try { localStorage.setItem(LEVEL_KEY, String(n)); } catch { /* sin almacenamiento */ } };
 
-/** Inserta texto en el cursor (o reemplaza la selección) del editor y deja el cursor tras lo insertado. */
-export function insertAtCursor(area, text) {
-  const s = area.selectionStart ?? area.value.length;
-  const r = insertAt(area.value, s, area.selectionEnd ?? s, text);
+/** Inserta texto en el cursor (o reemplaza la selección, o `range` {start,end}) y deja el cursor tras lo insertado. */
+export function insertAtCursor(area, text, range = null) {
+  const s = range?.start ?? area.selectionStart ?? area.value.length;
+  const r = insertAt(area.value, s, range?.end ?? area.selectionEnd ?? s, text);
   area.value = r.value;
   area.focus();
   area.setSelectionRange(r.cursor, r.cursor);

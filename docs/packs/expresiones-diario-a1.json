@@ -1,0 +1,1016 @@
+{
+  "format": "polski-lab",
+  "schemaVersion": 2,
+  "source": "polskilab",
+  "items": [
+    {
+      "id": "phrase-bardzo-goraco",
+      "type": "phrase",
+      "pl": "bardzo gorąco",
+      "es": "mucho calor",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj jest bardzo gorąco.",
+          "es": "Hoy hace mucho calor."
+        }
+      ]
+    },
+    {
+      "id": "phrase-bardzo-zimno",
+      "type": "phrase",
+      "pl": "bardzo zimno",
+      "es": "mucho frío",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj jest bardzo zimno.",
+          "es": "Hoy hace mucho frío."
+        }
+      ]
+    },
+    {
+      "id": "word-zimno",
+      "type": "word",
+      "pl": "zimno",
+      "es": "frío; hace frío",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "W zimie jest zimno.",
+          "es": "En invierno hace frío."
+        }
+      ]
+    },
+    {
+      "id": "word-cieplo",
+      "type": "word",
+      "pl": "ciepło",
+      "es": "calor agradable; hace calor templado",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "W maju jest ciepło.",
+          "es": "En mayo hace calor templado."
+        }
+      ]
+    },
+    {
+      "id": "phrase-pada-deszcz",
+      "type": "phrase",
+      "pl": "pada deszcz",
+      "es": "llueve",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj pada deszcz.",
+          "es": "Hoy llueve."
+        }
+      ]
+    },
+    {
+      "id": "phrase-pada-snieg",
+      "type": "phrase",
+      "pl": "pada śnieg",
+      "es": "nieva",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Zimą pada śnieg.",
+          "es": "En invierno nieva."
+        }
+      ]
+    },
+    {
+      "id": "phrase-swieci-slonce",
+      "type": "phrase",
+      "pl": "świeci słońce",
+      "es": "hay sol; brilla el sol",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj świeci słońce.",
+          "es": "Hoy hay sol."
+        }
+      ]
+    },
+    {
+      "id": "phrase-wieje-wiatr",
+      "type": "phrase",
+      "pl": "wieje wiatr",
+      "es": "hay viento",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "clima",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj wieje wiatr.",
+          "es": "Hoy hay viento."
+        }
+      ]
+    },
+    {
+      "id": "phrase-jestem-zmeczony",
+      "type": "phrase",
+      "pl": "jestem zmęczony",
+      "es": "estoy cansado",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj jestem zmęczony.",
+          "es": "Hoy estoy cansado. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem zmęczona»."
+    },
+    {
+      "id": "phrase-jestem-szczesliwy",
+      "type": "phrase",
+      "pl": "jestem szczęśliwy",
+      "es": "soy feliz; estoy feliz",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem szczęśliwy.",
+          "es": "Soy feliz. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem szczęśliwa»."
+    },
+    {
+      "id": "phrase-jestem-glodny",
+      "type": "phrase",
+      "pl": "jestem głodny",
+      "es": "tengo hambre",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem głodny.",
+          "es": "Tengo hambre. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem głodna»."
+    },
+    {
+      "id": "phrase-jestem-spragniony",
+      "type": "phrase",
+      "pl": "jestem spragniony",
+      "es": "tengo sed",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem spragniony.",
+          "es": "Tengo sed. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem spragniona»."
+    },
+    {
+      "id": "phrase-jestem-smutny",
+      "type": "phrase",
+      "pl": "jestem smutny",
+      "es": "estoy triste",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj jestem smutny.",
+          "es": "Hoy estoy triste. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem smutna»."
+    },
+    {
+      "id": "phrase-jestem-chory",
+      "type": "phrase",
+      "pl": "jestem chory",
+      "es": "estoy enfermo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem chory.",
+          "es": "Estoy enfermo. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem chora»."
+    },
+    {
+      "id": "phrase-jestem-zajety",
+      "type": "phrase",
+      "pl": "jestem zajęty",
+      "es": "estoy ocupado",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj jestem zajęty.",
+          "es": "Hoy estoy ocupado. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «jestem zajęta»."
+    },
+    {
+      "id": "phrase-boli-mnie-glowa",
+      "type": "phrase",
+      "pl": "boli mnie głowa",
+      "es": "me duele la cabeza",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Boli mnie głowa.",
+          "es": "Me duele la cabeza."
+        }
+      ]
+    },
+    {
+      "id": "phrase-bardzo-dobrze",
+      "type": "phrase",
+      "pl": "bardzo dobrze",
+      "es": "muy bien",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "estados",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Czuję się bardzo dobrze.",
+          "es": "Me siento muy bien."
+        }
+      ]
+    },
+    {
+      "id": "phrase-wstaje-rano",
+      "type": "phrase",
+      "pl": "wstaję rano",
+      "es": "me levanto por la mañana",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Wstaję o siódmej.",
+          "es": "Me levanto a las siete."
+        }
+      ]
+    },
+    {
+      "id": "phrase-ide-do-pracy",
+      "type": "phrase",
+      "pl": "idę do pracy",
+      "es": "voy al trabajo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Idę do pracy autobusem.",
+          "es": "Voy al trabajo en autobús."
+        }
+      ]
+    },
+    {
+      "id": "phrase-wracam-do-domu",
+      "type": "phrase",
+      "pl": "wracam do domu",
+      "es": "vuelvo a casa",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Wracam do domu o szóstej.",
+          "es": "Vuelvo a casa a las seis."
+        }
+      ]
+    },
+    {
+      "id": "phrase-jem-sniadanie",
+      "type": "phrase",
+      "pl": "jem śniadanie",
+      "es": "desayuno; como el desayuno",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jem śniadanie o ósmej.",
+          "es": "Desayuno a las ocho."
+        }
+      ]
+    },
+    {
+      "id": "phrase-jem-obiad",
+      "type": "phrase",
+      "pl": "jem obiad",
+      "es": "almuerzo; como el almuerzo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jem obiad w domu.",
+          "es": "Almuerzo en casa."
+        }
+      ]
+    },
+    {
+      "id": "phrase-jem-kolacje",
+      "type": "phrase",
+      "pl": "jem kolację",
+      "es": "ceno; como la cena",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jem kolację o siódmej.",
+          "es": "Ceno a las siete."
+        }
+      ]
+    },
+    {
+      "id": "phrase-ide-spac",
+      "type": "phrase",
+      "pl": "idę spać",
+      "es": "me voy a dormir",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Idę spać o jedenastej.",
+          "es": "Me voy a dormir a las once."
+        }
+      ]
+    },
+    {
+      "id": "phrase-mam-wolny-dzien",
+      "type": "phrase",
+      "pl": "mam wolny dzień",
+      "es": "tengo el día libre",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj mam wolny dzień.",
+          "es": "Hoy tengo el día libre."
+        }
+      ]
+    },
+    {
+      "id": "phrase-robie-zakupy",
+      "type": "phrase",
+      "pl": "robię zakupy",
+      "es": "hago las compras",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Robię zakupy w sobotę.",
+          "es": "Hago las compras el sábado."
+        }
+      ]
+    },
+    {
+      "id": "phrase-ucze-sie-polskiego",
+      "type": "phrase",
+      "pl": "uczę się polskiego",
+      "es": "estudio polaco; aprendo polaco",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Uczę się polskiego codziennie.",
+          "es": "Estudio polaco todos los días."
+        }
+      ]
+    },
+    {
+      "id": "phrase-spotykam-sie-z-przyjaciolmi",
+      "type": "phrase",
+      "pl": "spotykam się z przyjaciółmi",
+      "es": "me encuentro con amigos; quedo con amigos",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "W sobotę spotykam się z przyjaciółmi.",
+          "es": "El sábado me encuentro con amigos."
+        }
+      ]
+    },
+    {
+      "id": "phrase-gotuje-obiad",
+      "type": "phrase",
+      "pl": "gotuję obiad",
+      "es": "cocino el almuerzo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Gotuję obiad dla rodziny.",
+          "es": "Cocino el almuerzo para la familia."
+        }
+      ]
+    },
+    {
+      "id": "phrase-sprzatam-dom",
+      "type": "phrase",
+      "pl": "sprzątam dom",
+      "es": "limpio la casa",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "rutina",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "W sobotę sprzątam dom.",
+          "es": "El sábado limpio la casa."
+        }
+      ]
+    },
+    {
+      "id": "word-dzisiaj",
+      "type": "word",
+      "pl": "dzisiaj",
+      "es": "hoy",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Dzisiaj pracuję.",
+          "es": "Hoy trabajo."
+        }
+      ]
+    },
+    {
+      "id": "word-wczoraj",
+      "type": "word",
+      "pl": "wczoraj",
+      "es": "ayer",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Wczoraj byłem w domu.",
+          "es": "Ayer estuve en casa. (habla un hombre)"
+        }
+      ],
+      "explanation": "Habla un hombre; una mujer dice «byłam»."
+    },
+    {
+      "id": "word-jutro",
+      "type": "word",
+      "pl": "jutro",
+      "es": "mañana (el día siguiente)",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jutro idę do pracy.",
+          "es": "Mañana voy al trabajo."
+        }
+      ]
+    },
+    {
+      "id": "phrase-w-weekend",
+      "type": "phrase",
+      "pl": "w weekend",
+      "es": "el fin de semana",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "W weekend odpoczywam.",
+          "es": "El fin de semana descanso."
+        }
+      ]
+    },
+    {
+      "id": "word-codziennie",
+      "type": "word",
+      "pl": "codziennie",
+      "es": "todos los días",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Codziennie piję kawę.",
+          "es": "Todos los días bebo café."
+        }
+      ]
+    },
+    {
+      "id": "word-czasami",
+      "type": "word",
+      "pl": "czasami",
+      "es": "a veces",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Czasami jem w restauracji.",
+          "es": "A veces como en un restaurante."
+        }
+      ]
+    },
+    {
+      "id": "word-zawsze",
+      "type": "word",
+      "pl": "zawsze",
+      "es": "siempre",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Zawsze piję kawę rano.",
+          "es": "Siempre bebo café por la mañana."
+        }
+      ]
+    },
+    {
+      "id": "word-wieczorem",
+      "type": "word",
+      "pl": "wieczorem",
+      "es": "por la noche; al atardecer",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "tiempo",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Wieczorem czytam książkę.",
+          "es": "Por la noche leo un libro."
+        }
+      ]
+    },
+    {
+      "id": "phrase-mysle--ze",
+      "type": "phrase",
+      "pl": "myślę, że",
+      "es": "creo que; pienso que",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "opinión",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Myślę, że to jest dobre.",
+          "es": "Creo que esto es bueno."
+        }
+      ]
+    },
+    {
+      "id": "phrase-bardzo-lubie",
+      "type": "phrase",
+      "pl": "bardzo lubię",
+      "es": "me gusta mucho",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "opinión",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Bardzo lubię kawę.",
+          "es": "Me gusta mucho el café."
+        }
+      ]
+    },
+    {
+      "id": "phrase-nie-lubie",
+      "type": "phrase",
+      "pl": "nie lubię",
+      "es": "no me gusta",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "opinión",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Nie lubię kawy.",
+          "es": "No me gusta el café."
+        }
+      ],
+      "explanation": "Con «nie lubię» el objeto va en genitivo (kawy, no kawę)."
+    },
+    {
+      "id": "word-wole",
+      "type": "word",
+      "pl": "wolę",
+      "es": "prefiero",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "opinión",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Wolę herbatę.",
+          "es": "Prefiero el té."
+        }
+      ]
+    },
+    {
+      "id": "word-troche",
+      "type": "word",
+      "pl": "trochę",
+      "es": "un poco",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "cantidad",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Mówię trochę po polsku.",
+          "es": "Hablo un poco de polaco."
+        }
+      ]
+    },
+    {
+      "id": "word-duzo",
+      "type": "word",
+      "pl": "dużo",
+      "es": "mucho; mucha",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "cantidad",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Mam dużo pracy.",
+          "es": "Tengo mucho trabajo."
+        }
+      ]
+    },
+    {
+      "id": "phrase-w-domu",
+      "type": "phrase",
+      "pl": "w domu",
+      "es": "en casa",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "lugares",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem w domu.",
+          "es": "Estoy en casa."
+        }
+      ]
+    },
+    {
+      "id": "phrase-w-pracy",
+      "type": "phrase",
+      "pl": "w pracy",
+      "es": "en el trabajo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "lugares",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem w pracy.",
+          "es": "Estoy en el trabajo."
+        }
+      ]
+    },
+    {
+      "id": "phrase-w-miescie",
+      "type": "phrase",
+      "pl": "w mieście",
+      "es": "en la ciudad",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "lugares",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Mieszkam w mieście.",
+          "es": "Vivo en la ciudad."
+        }
+      ]
+    },
+    {
+      "id": "phrase-na-spacerze",
+      "type": "phrase",
+      "pl": "na spacerze",
+      "es": "de paseo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "lugares",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jestem na spacerze.",
+          "es": "Estoy de paseo."
+        }
+      ]
+    },
+    {
+      "id": "phrase-z-rodzina",
+      "type": "phrase",
+      "pl": "z rodziną",
+      "es": "con la familia",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "lugares",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Jem obiad z rodziną.",
+          "es": "Almuerzo con la familia."
+        }
+      ]
+    },
+    {
+      "id": "phrase-z-przyjacielem",
+      "type": "phrase",
+      "pl": "z przyjacielem",
+      "es": "con un amigo",
+      "level": "A1",
+      "category": "expresiones del diario",
+      "tags": [
+        "diario",
+        "lugares",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "examples": [
+        {
+          "pl": "Spotykam się z przyjacielem.",
+          "es": "Me encuentro con un amigo."
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 4: diccionario contextual
+- **«Diccionario»** en Nueva entrada (panel desplegable): escribes una palabra o expresión en español (o en polaco) y ves cómo se dice, con ejemplo y traducción. Busca por todas las palabras, sin diferenciar mayúsculas ni diacríticos («mucho calor» → *bardzo gorąco*). También puedes **consultar lo que tienes seleccionado** en el texto.
+- **Solo cuando lo pides**: consultar no cambia ni traduce tu texto. **«Insertar en el texto»** pone la expresión en el cursor (o reemplaza solo la selección que consultaste). **«Guardar en mi vocabulario»** la añade a la biblioteca (origen `polskilab`, marcada `borrador-sin-revisar`), sin duplicar si ya existe, y la entrada la anota en `newWords` y la muestra como «Palabras nuevas».
+- Fuentes: tu biblioteca (palabras, frases y verbos con traducción; gana si algo está en los dos sitios) y el **banco básico `docs/packs/expresiones-diario-a1.json`** (50 expresiones A1: clima, estados, rutina, tiempo, opinión y lugares), que se consulta sin importarlo y entra en la caché offline. Es un borrador pendiente de tu revisión.
+- Sin resultados, la app lo dice. Sin cambios de `schemaVersion` ni de IndexedDB. Archivos nuevos: `js/services/journal-dictionary.js`, `js/views/diario-diccionario.js`. Service Worker `v42`.
+
 ### Mi diario — Etapa 3: banco de verbos
 - **«Banco de verbos»** en Nueva entrada (panel desplegable bajo el editor): buscas un verbo de tu biblioteca (en polaco o español, sin diacríticos), ves su traducción, su tipo (aspecto, irregular y grupo, según las etiquetas del verbo), la tabla de presente, ejemplos con traducción y su explicación. **Tocar una forma la inserta en el texto, en el cursor**; no sales del editor ni se pierde lo escrito.
 - Solo muestra las formas guardadas en el verbo: nunca las genera por reglas. Los verbos sin presente no entran en el banco.
