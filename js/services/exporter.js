@@ -1,6 +1,7 @@
 // Exportación: JSON (biblioteca, partes, errores, progreso, backup completo), CSV y Markdown.
 import { FORMAT_NAME, SCHEMA_VERSION } from '../data/schema.js';
 import { itemsToCsv } from './csv.js';
+import { topicTitle } from './journal-topics.js';
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -70,7 +71,7 @@ export async function exportJournalMarkdown(db, { now = new Date() } = {}) {
   const lines = ['# Polski Lab — Diario', '', `Exportado: ${new Date(now).toISOString().slice(0, 10)}`, ''];
   for (const e of entries) {
     lines.push(`## ${e.date}`, '', '**Original**', '', ...e.original.split('\n').map((l) => `> ${l}`), '');
-    if (e.topic || e.level) lines.push(`_${[e.topic && `Tema: ${e.topic}`, e.level && `Nivel de escritura: ${e.level}`].filter(Boolean).join(' · ')}_`, '');
+    if (e.topic || e.level) lines.push(`_${[e.topic && `Tema: ${topicTitle(e.topic)}`, e.level && `Nivel de escritura: ${e.level}`].filter(Boolean).join(' · ')}_`, '');
     for (const a of e.answers ?? []) lines.push(`- ${a.q}${a.qEs ? ` (${a.qEs})` : ''} → ${a.a}`);
     if (e.answers?.length) lines.push('');
     if (e.corrected) lines.push('**Versión corregida**', '', ...e.corrected.split('\n').map((l) => `> ${l}`), '');

@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 2: escritura guiada y niveles
+- **Nueva entrada**: chips con 8 temas (Mój dzień, Moje uczucia, Moja rodzina, Moje hobby, Jedzenie, Pogoda, Moje plany, Moje wspomnienia). Al elegir uno aparece **una pregunta por vez** en polaco con su traducción; puedes responder, saltarla, volver atrás, **añadir la respuesta al texto** (o todas) o cerrar la guía y escribir libremente. Nada es obligatorio y nada se escribe en el editor sin pulsar el botón.
+- **Nivel de escritura** (1 Básico, 2 Intermedio, 3 Expresivo): orienta con un objetivo y un aviso breve que cambia con tu texto; el nivel 2 ofrece los conectores i, ale, ponieważ, potem y również, y el 3 fórmulas como «Myślę, że…». Al tocar uno se inserta en el cursor (con un ejemplo y su traducción). El nivel elegido se recuerda en este dispositivo (LocalStorage) y no bloquea nada.
+- La entrada guarda tema, nivel y las respuestas con contenido (campos opcionales de la etapa 1); al abrirla se muestran. El Markdown del diario usa el nombre del tema.
+- Archivos nuevos: `js/services/journal-topics.js` (temas, niveles, ayudas; sin DOM) y `js/views/diario-guia.js`. Las preguntas y ejemplos son contenido en borrador pendiente de tu revisión. Sin cambios de `schemaVersion`. Pruebas nuevas (unitarias y de interfaz). Service Worker `v40`.
+
 ### Mi diario — Etapa 1: datos de la escritura guiada
 - Las entradas del diario admiten campos **opcionales** nuevos: `topic`, `level` (1 a 3), `answers`, `corrections` y `newWords` (ver DATA_FORMAT.md). Las entradas anteriores siguen siendo válidas y no se modifican; `schemaVersion` sigue en 2.
 - `createEntry` acepta tema, nivel y respuestas; `updateEntry` permite añadir `corrections` y `newWords`. El original, la fecha, el id, el tema, el nivel y las respuestas no se pueden cambiar tras crear la entrada.

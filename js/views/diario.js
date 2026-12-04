@@ -5,6 +5,8 @@ import { pageHead, MISTAKE_LABELS, fmtDate, emptyState } from '../ui/components.
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
 import * as journal from '../services/journal.js';
+import { topicTitle, levelInfo } from '../services/journal-topics.js';
+import { createGuide, createLevelPanel } from './diario-guia.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
 const DRAFT_KEY = 'polski-lab:diario-borrador';
@@ -52,17 +54,21 @@ function nuevo(root) {
     placeholder: 'Dzisiaj…', value: readDraft(),
   });
   const hint = h('p', { class: 'muted small', role: 'status' });
-  const paint = () => { hint.textContent = journal.sentenceHint(journal.countSentences(area.value)); };
-  area.addEventListener('input', () => { saveDraft(area.value); paint(); });
+  const levels = createLevelPanel({ area, onInsert: () => changed() });
+  const paint = () => { hint.textContent = journal.sentenceHint(journal.countSentences(area.value)); levels.refresh(); };
+  const changed = () => { saveDraft(area.value); paint(); };
+  const guide = createGuide({ area, onTextChange: changed });
+  area.addEventListener('input', changed);
   paint();
   add(root, pageHead('Nueva entrada', { back: '#/diario' }),
     h('p', { class: 'muted small' }, 'Escribe en polaco, sin traductor. Se guarda exactamente lo que escribas; podrás añadir una versión corregida después.'),
-    area, hint,
+    guide.el, area, hint, levels.el,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn', href: '#/diario' }, 'Cancelar'),
       h('button', { class: 'btn btn-cta', onclick: async () => {
         try {
-          const entry = await journal.createEntry(db, { original: area.value });
+          const topic = guide.getTopic();
+          const entry = await journal.createEntry(db, { original: area.value, topic: topic?.id, level: levels.getLevel(), answers: guide.getAnswers() });
           saveDraft('');
           toast('Entrada guardada.');
           go(`/diario/${encodeURIComponent(entry.id)}`);
@@ -84,6 +90,9 @@ async function entrada(root, id) {
 
     add(body,
       h('p', { class: 'muted small' }, `${s.sentences} ${s.sentences === 1 ? 'frase' : 'frases'} · ${s.words} palabras`),
+      entry.topic || entry.level ? h('div', { class: 'btn-row tight' }, entry.topic ? h('span', { class: 'badge' }, topicTitle(entry.topic)) : null, entry.level ? h('span', { class: 'badge badge-soft' }, `Nivel ${entry.level} · ${levelInfo(entry.level).label}`) : null) : null,
+      entry.answers?.length ? h('details', { class: 'card' }, h('summary', {}, `Respuestas guiadas (${entry.answers.length})`),
+        h('ul', { class: 'list' }, entry.answers.map((x) => h('li', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 'muted small' }, `${x.q}${x.qEs ? ` — ${x.qEs}` : ''}`), h('div', { class: 'pl' }, x.a)))))) : null,
       entry.corrected
         ? h('div', { class: 'compare' },
           h('div', { class: 'card' }, h('h3', {}, 'Original'), h('p', { class: 'pl pre' }, entry.original)),
