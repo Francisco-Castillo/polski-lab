@@ -1,0 +1,670 @@
+{
+  "format": "polski-lab",
+  "schemaVersion": 2,
+  "source": "polskilab",
+  "items": [
+    {
+      "id": "verb-byc",
+      "type": "verb",
+      "pl": "być",
+      "es": "ser; estar",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-yć",
+        "irregular",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo irregular: cubre «ser» y «estar». Sus formas no siguen un patrón regular.",
+      "examples": [
+        {
+          "pl": "Jestem w domu.",
+          "es": "Estoy en casa."
+        },
+        {
+          "pl": "Jesteśmy zmęczeni.",
+          "es": "Estamos cansados."
+        }
+      ],
+      "data": {
+        "infinitive": "być",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "jestem",
+            "ty": "jesteś",
+            "on_ona_ono": "jest",
+            "my": "jesteśmy",
+            "wy": "jesteście",
+            "oni_one": "są"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-miec",
+      "type": "verb",
+      "pl": "mieć",
+      "es": "tener",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-eć",
+        "irregular",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Se usa también para «tener hambre», «tener años», etc.",
+      "examples": [
+        {
+          "pl": "Mam kota.",
+          "es": "Tengo un gato."
+        },
+        {
+          "pl": "Mamy dużo pracy.",
+          "es": "Tenemos mucho trabajo."
+        }
+      ],
+      "data": {
+        "infinitive": "mieć",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "mam",
+            "ty": "masz",
+            "on_ona_ono": "ma",
+            "my": "mamy",
+            "wy": "macie",
+            "oni_one": "mają"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-pracowac",
+      "type": "verb",
+      "pl": "pracować",
+      "es": "trabajar",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ować",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ować: al conjugar, -ow- pasa a -uj- (pracuję, no «pracowam»).",
+      "examples": [
+        {
+          "pl": "Pracuję w Warszawie.",
+          "es": "Trabajo en Varsovia."
+        },
+        {
+          "pl": "Ona pracuje w domu.",
+          "es": "Ella trabaja en casa."
+        }
+      ],
+      "data": {
+        "infinitive": "pracować",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "pracuję",
+            "ty": "pracujesz",
+            "on_ona_ono": "pracuje",
+            "my": "pracujemy",
+            "wy": "pracujecie",
+            "oni_one": "pracują"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-jesc",
+      "type": "verb",
+      "pl": "jeść",
+      "es": "comer",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "irregular",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo irregular: jem, jesz, je… pero «oni jedzą».",
+      "examples": [
+        {
+          "pl": "Jem obiad.",
+          "es": "Almuerzo."
+        },
+        {
+          "pl": "Jemy chleb.",
+          "es": "Comemos pan."
+        }
+      ],
+      "data": {
+        "infinitive": "jeść",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "jem",
+            "ty": "jesz",
+            "on_ona_ono": "je",
+            "my": "jemy",
+            "wy": "jecie",
+            "oni_one": "jedzą"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-pic",
+      "type": "verb",
+      "pl": "pić",
+      "es": "beber",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ić",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "La raíz es corta: pi- + terminaciones (piję, pijesz…).",
+      "examples": [
+        {
+          "pl": "Piję wodę.",
+          "es": "Bebo agua."
+        },
+        {
+          "pl": "Pijesz kawę?",
+          "es": "¿Bebés café?"
+        }
+      ],
+      "data": {
+        "infinitive": "pić",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "piję",
+            "ty": "pijesz",
+            "on_ona_ono": "pije",
+            "my": "pijemy",
+            "wy": "pijecie",
+            "oni_one": "piją"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-robic",
+      "type": "verb",
+      "pl": "robić",
+      "es": "hacer",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ić",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ić: robię, robisz, robi…",
+      "examples": [
+        {
+          "pl": "Co robisz?",
+          "es": "¿Qué hacés?"
+        },
+        {
+          "pl": "Robię zakupy.",
+          "es": "Hago las compras."
+        }
+      ],
+      "data": {
+        "infinitive": "robić",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "robię",
+            "ty": "robisz",
+            "on_ona_ono": "robi",
+            "my": "robimy",
+            "wy": "robicie",
+            "oni_one": "robią"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-isc",
+      "type": "verb",
+      "pl": "iść",
+      "es": "ir (a pie)",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "irregular",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo irregular de movimiento a pie, en un solo viaje. Para ir habitualmente en vehículo se usa «jeździć».",
+      "examples": [
+        {
+          "pl": "Idę do domu.",
+          "es": "Voy a casa."
+        },
+        {
+          "pl": "Idziemy do sklepu.",
+          "es": "Vamos a la tienda."
+        }
+      ],
+      "data": {
+        "infinitive": "iść",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "idę",
+            "ty": "idziesz",
+            "on_ona_ono": "idzie",
+            "my": "idziemy",
+            "wy": "idziecie",
+            "oni_one": "idą"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-jezdzic",
+      "type": "verb",
+      "pl": "jeździć",
+      "es": "ir (en vehículo, habitualmente)",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ić",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Cambia la consonante: jeżdżę y jeżdżą, pero jeździsz, jeździ…",
+      "examples": [
+        {
+          "pl": "Jeżdżę do pracy rowerem.",
+          "es": "Voy al trabajo en bicicleta."
+        },
+        {
+          "pl": "Oni jeżdżą autobusem.",
+          "es": "Ellos viajan en autobús."
+        }
+      ],
+      "data": {
+        "infinitive": "jeździć",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "jeżdżę",
+            "ty": "jeździsz",
+            "on_ona_ono": "jeździ",
+            "my": "jeździmy",
+            "wy": "jeździcie",
+            "oni_one": "jeżdżą"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-czytac",
+      "type": "verb",
+      "pl": "czytać",
+      "es": "leer",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ać",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ać: czytam, czytasz, czyta…",
+      "examples": [
+        {
+          "pl": "Czytam książkę.",
+          "es": "Leo un libro."
+        },
+        {
+          "pl": "Ona czyta gazetę.",
+          "es": "Ella lee el periódico."
+        }
+      ],
+      "data": {
+        "infinitive": "czytać",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "czytam",
+            "ty": "czytasz",
+            "on_ona_ono": "czyta",
+            "my": "czytamy",
+            "wy": "czytacie",
+            "oni_one": "czytają"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-ogladac",
+      "type": "verb",
+      "pl": "oglądać",
+      "es": "mirar; ver",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ać",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ać. Se usa para películas, televisión, partidos…",
+      "examples": [
+        {
+          "pl": "Oglądam film.",
+          "es": "Miro una película."
+        },
+        {
+          "pl": "Oglądamy telewizję.",
+          "es": "Miramos televisión."
+        }
+      ],
+      "data": {
+        "infinitive": "oglądać",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "oglądam",
+            "ty": "oglądasz",
+            "on_ona_ono": "ogląda",
+            "my": "oglądamy",
+            "wy": "oglądacie",
+            "oni_one": "oglądają"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-sluchac",
+      "type": "verb",
+      "pl": "słuchać",
+      "es": "escuchar",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ać",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ać. Suele llevar genitivo: «słuchać muzyki».",
+      "examples": [
+        {
+          "pl": "Słucham muzyki.",
+          "es": "Escucho música."
+        },
+        {
+          "pl": "Słuchasz radia?",
+          "es": "¿Escuchás la radio?"
+        }
+      ],
+      "data": {
+        "infinitive": "słuchać",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "słucham",
+            "ty": "słuchasz",
+            "on_ona_ono": "słucha",
+            "my": "słuchamy",
+            "wy": "słuchacie",
+            "oni_one": "słuchają"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-lubic",
+      "type": "verb",
+      "pl": "lubić",
+      "es": "gustar; apreciar",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ić",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "«Lubię kawę» = «me gusta el café»: el que gusta es quien habla (sujeto) y lo que gusta va en acusativo.",
+      "examples": [
+        {
+          "pl": "Lubię kawę.",
+          "es": "Me gusta el café."
+        },
+        {
+          "pl": "On lubi czytać.",
+          "es": "A él le gusta leer."
+        }
+      ],
+      "data": {
+        "infinitive": "lubić",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "lubię",
+            "ty": "lubisz",
+            "on_ona_ono": "lubi",
+            "my": "lubimy",
+            "wy": "lubicie",
+            "oni_one": "lubią"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-chciec",
+      "type": "verb",
+      "pl": "chcieć",
+      "es": "querer",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-eć",
+        "irregular",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo irregular: chcę, chcesz, chce… Va seguido de un infinitivo: «chcę jechać».",
+      "examples": [
+        {
+          "pl": "Chcę kawę.",
+          "es": "Quiero un café."
+        },
+        {
+          "pl": "Chcemy jechać do Polski.",
+          "es": "Queremos ir a Polonia."
+        }
+      ],
+      "data": {
+        "infinitive": "chcieć",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "chcę",
+            "ty": "chcesz",
+            "on_ona_ono": "chce",
+            "my": "chcemy",
+            "wy": "chcecie",
+            "oni_one": "chcą"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-mieszkac",
+      "type": "verb",
+      "pl": "mieszkać",
+      "es": "vivir; residir",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ać",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ać. El lugar va con «w» + locativo: «mieszkam w Argentynie».",
+      "examples": [
+        {
+          "pl": "Mieszkam w Argentynie.",
+          "es": "Vivo en Argentina."
+        },
+        {
+          "pl": "Gdzie mieszkasz?",
+          "es": "¿Dónde vivís?"
+        }
+      ],
+      "data": {
+        "infinitive": "mieszkać",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "mieszkam",
+            "ty": "mieszkasz",
+            "on_ona_ono": "mieszka",
+            "my": "mieszkamy",
+            "wy": "mieszkacie",
+            "oni_one": "mieszkają"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    },
+    {
+      "id": "verb-odpoczywac",
+      "type": "verb",
+      "pl": "odpoczywać",
+      "es": "descansar",
+      "level": "A1",
+      "category": "verbos cotidianos",
+      "tags": [
+        "verbos",
+        "imperfectivo",
+        "-ać",
+        "borrador-sin-revisar"
+      ],
+      "source": "polskilab",
+      "explanation": "Verbo regular en -ać: odpoczywam, odpoczywasz, odpoczywa…",
+      "examples": [
+        {
+          "pl": "Odpoczywam w domu.",
+          "es": "Descanso en casa."
+        },
+        {
+          "pl": "Po pracy odpoczywamy.",
+          "es": "Después del trabajo descansamos."
+        }
+      ],
+      "data": {
+        "infinitive": "odpoczywać",
+        "aspect": "imperfective",
+        "aspectPair": null,
+        "conjugation": {
+          "present": {
+            "ja": "odpoczywam",
+            "ty": "odpoczywasz",
+            "on_ona_ono": "odpoczywa",
+            "my": "odpoczywamy",
+            "wy": "odpoczywacie",
+            "oni_one": "odpoczywają"
+          }
+        },
+        "tenseNotes": {
+          "present": "Presente: describe lo que haces ahora o de forma habitual."
+        }
+      }
+    }
+  ]
+}

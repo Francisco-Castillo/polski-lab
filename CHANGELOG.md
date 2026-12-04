@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 3: banco de verbos
+- **«Banco de verbos»** en Nueva entrada (panel desplegable bajo el editor): buscas un verbo de tu biblioteca (en polaco o español, sin diacríticos), ves su traducción, su tipo (aspecto, irregular y grupo, según las etiquetas del verbo), la tabla de presente, ejemplos con traducción y su explicación. **Tocar una forma la inserta en el texto, en el cursor**; no sales del editor ni se pierde lo escrito.
+- Solo muestra las formas guardadas en el verbo: nunca las genera por reglas. Los verbos sin presente no entran en el banco.
+- **Paquete `docs/packs/verbos-diario-a1.json`**: los 15 verbos pedidos (być, mieć, pracować, jeść, pić, robić, iść, jeździć, czytać, oglądać, słuchać, lubić, chcieć, mieszkać, odpoczywać) con presente y 2 ejemplos cada uno. Va a la **bandeja** (nada llega a la biblioteca sin aprobarlo; un verbo que ya tienes llega como conflicto, sin sobrescribir). Es un borrador marcado `borrador-sin-revisar`, pendiente de contrastar con una fuente fiable. Se incluye en la caché offline.
+- Una prueba compara el paquete con una tabla de formas escrita aparte. Sin cambios de `schemaVersion` ni de IndexedDB. Archivos nuevos: `js/services/journal-verbs.js`, `js/views/diario-verbos.js`. Service Worker `v41`.
+
 ### Mi diario — Etapa 2: escritura guiada y niveles
 - **Nueva entrada**: chips con 8 temas (Mój dzień, Moje uczucia, Moja rodzina, Moje hobby, Jedzenie, Pogoda, Moje plany, Moje wspomnienia). Al elegir uno aparece **una pregunta por vez** en polaco con su traducción; puedes responder, saltarla, volver atrás, **añadir la respuesta al texto** (o todas) o cerrar la guía y escribir libremente. Nada es obligatorio y nada se escribe en el editor sin pulsar el botón.
 - **Nivel de escritura** (1 Básico, 2 Intermedio, 3 Expresivo): orienta con un objetivo y un aviso breve que cambia con tu texto; el nivel 2 ofrece los conectores i, ale, ponieważ, potem y również, y el 3 fórmulas como «Myślę, że…». Al tocar uno se inserta en el cursor (con un ejemplo y su traducción). El nivel elegido se recuerda en este dispositivo (LocalStorage) y no bloquea nada.

@@ -7,6 +7,7 @@ import { go } from '../router.js';
 import * as journal from '../services/journal.js';
 import { topicTitle, levelInfo } from '../services/journal-topics.js';
 import { createGuide, createLevelPanel } from './diario-guia.js';
+import { createVerbBank } from './diario-verbos.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
 const DRAFT_KEY = 'polski-lab:diario-borrador';
@@ -58,11 +59,12 @@ function nuevo(root) {
   const paint = () => { hint.textContent = journal.sentenceHint(journal.countSentences(area.value)); levels.refresh(); };
   const changed = () => { saveDraft(area.value); paint(); };
   const guide = createGuide({ area, onTextChange: changed });
+  const verbBank = createVerbBank({ area, onInsert: () => changed() });
   area.addEventListener('input', changed);
   paint();
   add(root, pageHead('Nueva entrada', { back: '#/diario' }),
     h('p', { class: 'muted small' }, 'Escribe en polaco, sin traductor. Se guarda exactamente lo que escribas; podrás añadir una versión corregida después.'),
-    guide.el, area, hint, levels.el,
+    guide.el, area, hint, verbBank.el, levels.el,
     h('div', { class: 'btn-row' },
       h('a', { class: 'btn', href: '#/diario' }, 'Cancelar'),
       h('button', { class: 'btn btn-cta', onclick: async () => {

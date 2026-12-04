@@ -1,7 +1,7 @@
 // Service Worker: caché del "app shell" para funcionar sin conexión.
 // IMPORTANTE: al cambiar cualquier archivo de la app, incrementar VERSION para que se actualice.
 // Solo gestiona archivos de la app; IndexedDB (los datos del usuario) nunca se toca.
-const VERSION = 'v40';
+const VERSION = 'v41';
 const NETWORK_TIMEOUT_MS = 4000;
 const CACHE = `polski-lab-${VERSION}`;
 
@@ -39,6 +39,7 @@ const PRECACHE = [
   'js/services/knowledge.js',
   'js/services/journal.js',
   'js/services/journal-topics.js',
+  'js/services/journal-verbs.js',
   'js/services/mastery.js',
   'js/services/mistakes.js',
   'js/services/pronunciation.js',
@@ -66,6 +67,7 @@ const PRECACHE = [
   'js/views/detalle.js',
   'js/views/diario.js',
   'js/views/diario-guia.js',
+  'js/views/diario-verbos.js',
   'js/views/errores.js',
   'js/views/exportar.js',
   'js/views/formulario.js',
@@ -101,6 +103,7 @@ const PRECACHE = [
   'icons/apple-touch-icon.png',
   'docs/prompt-chatgpt.md',
   'docs/packs/supervivencia-a1.json',
+  'docs/packs/verbos-diario-a1.json',
 ];
 
 self.addEventListener('install', (event) => {

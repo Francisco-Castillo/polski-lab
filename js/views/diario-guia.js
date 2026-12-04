@@ -8,6 +8,15 @@ const LEVEL_KEY = 'polski-lab:diario-nivel';
 export const readLevel = () => { try { const n = Number(localStorage.getItem(LEVEL_KEY)); return [1, 2, 3].includes(n) ? n : 1; } catch { return 1; } };
 const saveLevel = (n) => { try { localStorage.setItem(LEVEL_KEY, String(n)); } catch { /* sin almacenamiento */ } };
 
+/** Inserta texto en el cursor (o reemplaza la selección) del editor y deja el cursor tras lo insertado. */
+export function insertAtCursor(area, text) {
+  const s = area.selectionStart ?? area.value.length;
+  const r = insertAt(area.value, s, area.selectionEnd ?? s, text);
+  area.value = r.value;
+  area.focus();
+  area.setSelectionRange(r.cursor, r.cursor);
+}
+
 /**
  * Elegir tema y responder preguntas una por una. `area` es el editor principal; «Añadir al texto»
  * agrega la respuesta al final. Devuelve { el, getTopic(), getAnswers() }.
@@ -101,11 +110,7 @@ export function createLevelPanel({ area, onInsert }) {
       add(body, h('div', { class: 'chips', role: 'group', 'aria-label': 'Palabras y fórmulas para insertar' }, info.helpers.map((x) => h('button', {
         class: 'chip chip-help', type: 'button', title: `${x.pl} = ${x.es}`,
         onclick: () => {
-          const s = area.selectionStart ?? area.value.length;
-          const r = insertAt(area.value, s, area.selectionEnd ?? s, x.pl);
-          area.value = r.value;
-          area.focus();
-          area.setSelectionRange(r.cursor, r.cursor);
+          insertAtCursor(area, x.pl);
           example.textContent = `${x.pl} = ${x.es}. Ejemplo: ${x.example} — ${x.exampleEs}`;
           onInsert();
         },

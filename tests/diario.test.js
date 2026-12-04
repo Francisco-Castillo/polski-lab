@@ -166,3 +166,78 @@ test('respuestas: solo se guardan las que tienen contenido y se añaden al texto
   assertEqual(G.appendAnswer('Texto', '   '), 'Texto');
   for (const a of G.cleanAnswers(t, ans)) assertEqual(validateJournalEntry({ ...old, answers: [a] }).errors, []);
 });
+
+// --- Etapa 3: banco de verbos ---
+import * as VB from '../js/services/journal-verbs.js';
+import * as inbox from '../js/services/inbox.js';
+
+const isNode = typeof process !== 'undefined' && Boolean(process.versions?.node);
+async function readJson(rel) {
+  const url = new URL(`../${rel}`, import.meta.url);
+  if (isNode) return JSON.parse(await (await import('node:fs/promises')).readFile(url, 'utf8'));
+  return (await fetch(url)).json();
+}
+const PACK = 'docs/packs/verbos-diario-a1.json';
+// Tabla de referencia escrita aparte del paquete: si alguien edita una forma por error, esta prueba falla.
+const PRESENTE = {
+  'być': 'jestem jesteś jest jesteśmy jesteście są', 'mieć': 'mam masz ma mamy macie mają',
+  'pracować': 'pracuję pracujesz pracuje pracujemy pracujecie pracują', 'jeść': 'jem jesz je jemy jecie jedzą',
+  'pić': 'piję pijesz pije pijemy pijecie piją', 'robić': 'robię robisz robi robimy robicie robią',
+  'iść': 'idę idziesz idzie idziemy idziecie idą', 'jeździć': 'jeżdżę jeździsz jeździ jeździmy jeździcie jeżdżą',
+  'czytać': 'czytam czytasz czyta czytamy czytacie czytają', 'oglądać': 'oglądam oglądasz ogląda oglądamy oglądacie oglądają',
+  'słuchać': 'słucham słuchasz słucha słuchamy słuchacie słuchają', 'lubić': 'lubię lubisz lubi lubimy lubicie lubią',
+  'chcieć': 'chcę chcesz chce chcemy chcecie chcą', 'mieszkać': 'mieszkam mieszkasz mieszka mieszkamy mieszkacie mieszkają',
+  'odpoczywać': 'odpoczywam odpoczywasz odpoczywa odpoczywamy odpoczywacie odpoczywają',
+};
+
+test('verbos del diario: el paquete trae los 15 verbos pedidos, válidos, con presente completo y ejemplos traducidos', async () => {
+  const pack = await readJson(PACK);
+  assertEqual(validateEnvelope(pack).errors, []);
+  assertEqual(pack.items.map((i) => i.pl), Object.keys(PRESENTE));
+  for (const v of pack.items) {
+    assertEqual(Object.values(v.data.conjugation.present).join(' '), PRESENTE[v.pl], v.pl);
+    assertEqual(Object.keys(v.data.conjugation.present), ['ja', 'ty', 'on_ona_ono', 'my', 'wy', 'oni_one'], v.pl);
+    assert(v.es && v.examples.length >= 2 && v.examples.every((x) => x.pl && x.es), v.pl);
+    assert(v.tags.includes('borrador-sin-revisar') && v.source === 'polskilab' && v.data.infinitive === v.pl, v.pl);
+  }
+  assertEqual(new Set(pack.items.map((i) => i.id)).size, 15);
+});
+
+test('verbos del diario: el banco lista los verbos con presente, ordenados, con las formas tal cual están', () => {
+  const items = [
+    { id: 'v2', type: 'verb', pl: 'żyć', es: 'vivir', data: { conjugation: { present: { ja: 'żyję', ty: 'żyjesz' } } } },
+    { id: 'v1', type: 'verb', pl: 'być', es: 'ser; estar', tags: ['-yć', 'irregular'], data: { aspect: 'imperfective', conjugation: { present: { ty: 'jesteś', ja: 'jestem' } } } },
+    { id: 'v3', type: 'verb', pl: 'zrobić', es: 'hacer', data: { aspect: 'perfective', conjugation: { future: { ja: 'zrobię' } } } },
+    { id: 'v4', type: 'verb', pl: 'sin tabla', es: 'x' },
+    { id: 'w1', type: 'word', pl: 'kot', es: 'gato' },
+  ];
+  const bank = VB.bankVerbs(items);
+  assertEqual(bank.map((v) => v.item.id), ['v1', 'v2']);
+  assertEqual(bank[0].rows, [{ person: 'ja', label: 'Ja', text: 'jestem' }, { person: 'ty', label: 'Ty', text: 'jesteś' }], 'orden de personas, sin inventar formas:');
+  assertEqual(VB.verbTypeLabel(items[1]), 'imperfectivo · irregular · grupo -yć');
+  assertEqual(VB.verbTypeLabel(items[0]), '');
+  assertEqual(VB.searchVerbs(bank, 'SER').map((v) => v.item.id), ['v1']);
+  assertEqual(VB.searchVerbs(bank, 'zyc').map((v) => v.item.id), ['v2'], 'sin diacríticos:');
+  assertEqual(VB.searchVerbs(bank, '').length, 2);
+  assertEqual(VB.searchVerbs(bank, 'zzz'), []);
+});
+
+test('verbos del diario: insertar una forma conjugada respeta el cursor y lo escrito', () => {
+  assertEqual(G.insertAt('Dzisiaj ja ', 11, 11, 'pracuję'), { value: 'Dzisiaj ja pracuję', cursor: 18 });
+  assertEqual(G.insertAt('Dzisiaj XXX w domu.', 8, 11, 'pracuję').value, 'Dzisiaj pracuję w domu.');
+});
+
+test('verbos del diario: el paquete pasa por la bandeja sin tocar la biblioteca; uno que ya existe llega como conflicto', async () => {
+  const db = await freshDb();
+  const text = JSON.stringify(await readJson(PACK));
+  await db.put('items', { id: 'verb-byc', type: 'verb', pl: 'być', es: 'ser', data: { conjugation: { present: { ja: 'jestem' } } } });
+  const r = await inbox.addToInbox(db, await importer.analyzeImport(db, text, { filename: 'verbos-diario-a1.json' }));
+  assertEqual([r.added, await db.count('inbox')], [15, 15]);
+  assertEqual((await db.get('items', 'verb-byc')).es, 'ser', 'la biblioteca no se toca:');
+  const byc = (await inbox.classifyInbox(db, await inbox.listInbox(db))).find((c) => c.entry.item.id === 'verb-byc');
+  assert(byc.status !== 'new', 'być se marca como conflicto o duplicado para que decidas:');
+  const again = await inbox.addToInbox(db, await importer.analyzeImport(db, text, { filename: 'verbos-diario-a1.json' }));
+  assertEqual(again.added, 0, 'enviarlo dos veces no duplica:');
+  assertEqual(VB.bankVerbs(await db.getAll('items')).length, 1, 'hasta aprobarlos no están en la biblioteca:');
+  db.close();
+});

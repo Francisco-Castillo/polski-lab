@@ -431,6 +431,18 @@ btn('Guardar', view).click(); await sleep(150);
 const guided = (await ctx.db.getAll('journal')).find((e) => e.topic === 'moj-dzien');
 check(guided && guided.level === 2 && guided.original === 'Pracowałem w domu. ale' && guided.answers?.length === 1 && guided.answers[0].a === 'Pracowałem w domu.', 'Guarda tema, nivel y respuestas con la entrada');
 check(text().includes('Mój dzień') && text().includes('Nivel 2 · Intermedio') && text().includes('Respuestas guiadas (1)'), 'La entrada muestra tema, nivel y respuestas');
+// Banco de verbos (etapa 3): consultar sin salir del editor e insertar una forma en el cursor.
+await visit('/diario/nuevo'); await sleep(60);
+check(view.querySelector('.verb-bank')?.textContent.includes('Banco de verbos'), 'El editor ofrece el banco de verbos');
+btn('mieć', view.querySelector('.verb-bank')).click(); await sleep(20);
+check(view.querySelectorAll('.verb-form').length === 3 && view.querySelector('.verb-detail').textContent.includes('tener'), 'Muestra la ficha del verbo con las formas de su tabla (sin inventar)');
+const ed3 = view.querySelector('textarea[aria-label="Tu entrada del diario"]');
+type(ed3, 'Dzisiaj ja '); ed3.setSelectionRange(ed3.value.length, ed3.value.length);
+[...view.querySelectorAll('.verb-form')].find((b) => b.textContent.includes('mam')).click(); await sleep(20);
+check(ed3.value === 'Dzisiaj ja mam' && localStorage.getItem('polski-lab:diario-borrador') === 'Dzisiaj ja mam', 'Insertar una forma la pone en el texto y actualiza el borrador');
+type(view.querySelector('.verb-bank input[type="search"]'), 'zzz'); await sleep(20);
+check(!view.querySelector('.verb-detail') && view.querySelector('.verb-bank').textContent.includes('Ningún verbo coincide'), 'La búsqueda filtra los verbos');
+type(ed3, ''); 
 await ctx.db.remove('journal', guided.id);
 localStorage.removeItem('polski-lab:diario-nivel');
 await visit('/diario/nuevo');
