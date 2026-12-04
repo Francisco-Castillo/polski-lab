@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Mi diario — Etapa 6: historial y progreso
+- **Lista del Diario**: cuatro cifras reales arriba (entradas, palabras escritas, verbos utilizados y palabras nuevas) y, en «Detalle de tu progreso», barras de palabras por entrada (las últimas 12), los verbos que has usado (con en cuántas entradas) y cuántas entradas tienen versión corregida.
+- **Comparar entradas**: eliges dos (por defecto, la más antigua y la más reciente) y ves, en orden cronológico, palabras, frases, palabras distintas, verbos distintos, conectores y errores marcados, con el cambio y una frase neutra («5 palabras más, 2 verbos más…»; sin crecimiento no se juzga), más los dos textos originales.
+- **Cómo se cuenta**: los verbos se reconocen por su infinitivo o su presente usando los verbos con tabla de tu biblioteca; una forma que podría ser de dos verbos no se cuenta, y el pasado no se reconoce (no está en las tablas). Las palabras nuevas son las guardadas desde el diario (`newWords`). No hay puntuaciones ni notas.
+- Solo lee las entradas: no se modifica ninguna. Sin cambios de `schemaVersion` ni de IndexedDB. Archivos nuevos: `js/services/journal-progress.js`, `js/views/diario-progreso.js`. Service Worker `v44`. Pruebas nuevas.
+
 ### Mi diario — Etapa 5: corrector
 - **«Corregir mi texto»** en cada entrada guardada. Muestra sugerencias que aceptas o rechazas **una a una**; el texto corregido se recalcula con lo aceptado, se ve al lado del original y se guarda aparte (`corrected` + historial `corrections`). El original no se toca nunca.
 - **Reglas locales** (solo lo que se puede garantizar con los verbos de tu biblioteca): pronombre + infinitivo (*ja pracować* → *ja pracuję*), pronombre + forma de otra persona (*ja pracujesz*), infinitivo suelto (aviso: eliges la persona, no se corrige solo), diacríticos faltantes con una única lectura conocida (informativo: «no es un error»), palabra repetida, mayúscula inicial y signo final. Quitar el pronombre (*Dzisiaj pracuję*) es una sugerencia de **estilo** aparte. No revisa casos, género ni orden de palabras, y lo dice.

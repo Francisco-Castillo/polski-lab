@@ -524,6 +524,28 @@ localStorage.removeItem('polski-lab:diario-borrador');
   for (const v of verbs5) await ctx.db.remove('items', v.id);
   if (w5) await ctx.db.remove('items', w5.id);
 }
+// Progreso del diario (etapa 6): cifras, comparación y verbos usados.
+{
+  const { readFileSync: rf } = await import('node:fs');
+  const J6 = await import('../js/services/journal.js');
+  await ctx.db.remove('journal', guided.id); // la entrada de la prueba guiada ya no hace falta y alteraría las cifras
+  const verbs6 = JSON.parse(rf(new URL('../docs/packs/verbos-diario-a1.json', import.meta.url), 'utf8')).items;
+  for (const v of verbs6) await ctx.db.put('items', v);
+  const a6 = await J6.createEntry(ctx.db, { original: 'Jem chleb. Piję wodę.', date: '2026-10-01' });
+  const b6 = await J6.createEntry(ctx.db, { original: 'Dzisiaj pracuję, ponieważ chcę jeść obiad. Potem czytam książkę.', date: '2026-10-20', newWords: ['word-obiad'] });
+  await visit('/inicio'); await visit('/diario');
+  const tiles6 = [...view.querySelectorAll('.tiles .tile')].map((t) => t.textContent);
+  check(tiles6.length === 4 && tiles6[0].startsWith('2') && tiles6[1].startsWith('13') && tiles6[2].startsWith('5') && tiles6[3].startsWith('1'), 'La lista muestra entradas, palabras, verbos y palabras nuevas con cifras reales');
+  check(view.querySelectorAll('.bars .bar').length === 2 && view.textContent.includes('jeść · 2 entradas'), 'Muestra barras por entrada y los verbos usados');
+  const cmp = view.querySelector('.cmp');
+  check(cmp && cmp.textContent.includes('Comparar entradas') && cmp.textContent.includes('+5') && cmp.textContent.includes('5 palabras más'), 'Compara por defecto la más antigua con la más reciente');
+  const sel = cmp.querySelector('select[aria-label="Primera entrada a comparar"]');
+  sel.value = b6.id; sel.dispatchEvent(new window.Event('change', { bubbles: true })); await sleep(20);
+  check(cmp.textContent.includes('Elige dos entradas distintas'), 'Dos veces la misma entrada no se compara');
+  check((await ctx.db.get('journal', a6.id)).original === 'Jem chleb. Piję wodę.', 'Las entradas no se modifican');
+  await ctx.db.remove('journal', a6.id); await ctx.db.remove('journal', b6.id);
+  for (const v of verbs6) await ctx.db.remove('items', v.id);
+}
 await ctx.db.remove('journal', guided.id);
 localStorage.removeItem('polski-lab:diario-nivel');
 await visit('/diario/nuevo');

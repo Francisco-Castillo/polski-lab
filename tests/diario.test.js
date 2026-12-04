@@ -485,3 +485,58 @@ test('corrección guardada: sin cambios no se guarda; solo la versión mejorada 
   await assertThrows(() => J.saveCorrection(db, e.id, { corrected: 'Otra cosa.' }), 'máximo de 50');
   db.close();
 });
+
+// --- Etapa 6: historial y progreso ---
+import * as PG from '../js/services/journal-progress.js';
+
+const deepFreeze = (o) => { Object.values(o).forEach((v) => { if (v && typeof v === 'object') deepFreeze(v); }); return Object.freeze(o); };
+const E1 = { id: 'd1', date: '2026-11-01', createdAt: '2026-11-01T10:00:00Z', original: 'Jem chleb. Piję wodę.', level: 1 };
+const E2 = { id: 'd2', date: '2026-11-10', createdAt: '2026-11-10T10:00:00Z', original: 'Dzisiaj pracuję, ponieważ chcę jeść obiad. Potem czytam książkę.', level: 2, newWords: ['phrase-w-domu', 'word-obiad'], corrected: 'x' };
+const E3 = { id: 'd3', date: '2026-11-12', original: 'Mam kota.', newWords: ['word-obiad'] };
+
+test('progreso: reconoce los verbos usados por infinitivo o presente y no cuenta formas ambiguas', async () => {
+  const k = await knowledgeOf();
+  assertEqual([...PG.verbsUsedIn(E1.original, k)].sort(), ['verb-jesc', 'verb-pic']);
+  assertEqual([...PG.verbsUsedIn(E2.original, k)].sort(), ['verb-chciec', 'verb-czytac', 'verb-jesc', 'verb-pracowac']);
+  assertEqual([...PG.verbsUsedIn('Mam kota.', k)], ['verb-miec']);
+  assertEqual([...PG.verbsUsedIn('Wczoraj pracowałem.', k)], [], 'el pasado no está en la tabla: no se cuenta:');
+  assertEqual([...PG.verbsUsedIn('', k)], []);
+  const amb = CK.buildKnowledge([
+    { id: 'va', type: 'verb', pl: 'aaa', es: 'x', data: { conjugation: { present: { ja: 'xx', ty: 'azz' } } } },
+    { id: 'vb', type: 'verb', pl: 'bbb', es: 'x', data: { conjugation: { present: { ja: 'bzz', ty: 'xx' } } } }]);
+  assertEqual([...PG.verbsUsedIn('xx azz bbb', amb)].sort(), ['va', 'vb'], 'xx es de los dos: no cuenta; azz y bbb sí:');
+  assertEqual([...PG.verbsUsedIn('xx', amb)], []);
+});
+
+test('progreso: resumen (entradas, palabras, verbos, palabras nuevas) con cifras reales y sin modificar las entradas', async () => {
+  const k = await knowledgeOf();
+  const entries = deepFreeze([E1, E2, E3].map((e) => ({ ...e })));
+  const s = PG.progressSummary(entries, k);
+  assertEqual([s.entries, s.words, s.newWords, s.corrected], [3, 4 + 9 + 2, 2, 1], 'palabras nuevas distintas (word-obiad se repite):');
+  assertEqual(s.verbs.map((v) => `${v.pl}:${v.entries}`), ['jeść:2', 'chcieć:1', 'czytać:1', 'mieć:1', 'pić:1', 'pracować:1'], 'más usados primero y luego alfabético:');
+  assertEqual(PG.progressSummary([], k), { entries: 0, words: 0, newWords: 0, verbs: [], corrected: 0 });
+  assertEqual(PG.progressSummary(entries, CK.buildKnowledge([])).verbs, [], 'sin verbos en la biblioteca no se inventan:');
+});
+
+test('progreso: cifras por entrada y comparación cronológica sin puntuar', async () => {
+  const k = await knowledgeOf();
+  assertEqual(PG.entryMetrics(E2, k, []), { words: 9, sentences: 2, distinctWords: 9, errors: 0, verbs: 4, connectors: 2, newWords: 2, level: 2 });
+  assertEqual(PG.entryMetrics(E3, k).level, null);
+  const c = PG.compareEntries(E2, E1, k); // orden de los argumentos irrelevante
+  assertEqual([c.older.id, c.newer.id], ['d1', 'd2']);
+  const row = (key) => c.rows.find((r) => r.key === key);
+  assertEqual([row('words').a, row('words').b, row('words').delta, row('verbs').delta, row('connectors').delta], [4, 9, 5, 2, 2]);
+  assertEqual(c.note, 'En la entrada más reciente hay 5 palabras más, 5 palabras distintas más, 2 verbos distintos más, 2 conectores más.');
+  const back = PG.compareEntries(E1, E2, k);
+  assertEqual(back.rows, c.rows, 'mismo resultado en cualquier orden:');
+  const same = PG.compareEntries(E2, { ...E1, date: '2026-12-01', original: 'Mam kota.' }, k);
+  assert(same.note.startsWith('Sin aumentos destacados'), 'sin crecimiento no se juzga:');
+  assert(PG.evolutionNote([{ key: 'words', delta: 1 }, { key: 'verbs', delta: 0 }, { key: 'distinctWords', delta: 0 }, { key: 'connectors', delta: 0 }]).includes('1 palabra más'));
+});
+
+test('progreso: las palabras por entrada salen en orden cronológico y limitadas', () => {
+  const many = Array.from({ length: 15 }, (_, i) => ({ id: `e${i}`, date: `2026-11-${String(i + 1).padStart(2, '0')}`, original: 'a '.repeat(i + 1) }));
+  const s = PG.wordsSeries([...many].reverse());
+  assertEqual([s.length, s[0].id, s[11].id, s[11].words], [12, 'e3', 'e14', 15]);
+  assertEqual(PG.wordsSeries([]), []);
+});

@@ -10,6 +10,8 @@ import { createGuide, createLevelPanel } from './diario-guia.js';
 import { createVerbBank } from './diario-verbos.js';
 import { createDictionary } from './diario-diccionario.js';
 import { createCorrector } from './diario-corrector.js';
+import { progressCard, comparePanel } from './diario-progreso.js';
+import { buildKnowledge } from '../services/journal-checker.js';
 import { MISTAKE_CATEGORIES } from '../data/schema.js';
 
 const DRAFT_KEY = 'polski-lab:diario-borrador';
@@ -31,6 +33,8 @@ async function lista(root) {
   if (!entries.length) return add(root, emptyState('Aún no has escrito nada. Empieza con 3 a 5 frases sobre tu día.', h('a', { class: 'btn', href: '#/diario/nuevo' }, 'Escribir la primera entrada')));
 
   const stats = new Map(entries.map((e) => [e.id, journal.entryStats(e, mistakes)]));
+  const knowledge = buildKnowledge(await db.getAll('items'));
+  add(root, progressCard({ entries, knowledge }));
   // Resumen plegado y con altura máxima: con muchas entradas no empuja la lista hacia abajo.
   if (entries.length >= 2) {
     const chrono = [...entries].reverse();
@@ -40,6 +44,7 @@ async function lista(root) {
         h('thead', {}, h('tr', {}, ['Fecha', 'Frases', 'Palabras', 'Distintas', 'Errores'].map((t) => h('th', { scope: 'col', class: 'muted small' }, t)))),
         h('tbody', {}, chrono.slice(-12).map((e) => { const s = stats.get(e.id); return h('tr', {}, [e.date, s.sentences, s.words, s.distinctWords, s.markedErrors].map((v) => h('td', {}, String(v)))); }))))));
   }
+  if (entries.length >= 2) add(root, comparePanel({ entries, knowledge, mistakes }));
   add(root, h('ul', { class: 'list' }, entries.map((e) => {
     const s = stats.get(e.id);
     return h('li', {}, h('a', { class: 'row', href: `#/diario/${encodeURIComponent(e.id)}` },

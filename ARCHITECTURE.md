@@ -38,6 +38,7 @@ Cada capa solo depende de la inferior. La lógica de negocio no toca el DOM y el
 | `js/services/journal-verbs.js` | Banco de verbos del diario: verbos con presente, búsqueda y tipo (sin DOM; no genera formas) |
 | `js/services/journal-dictionary.js` | Diccionario del diario: búsqueda en biblioteca y banco básico, guardar en el vocabulario (sin DOM) |
 | `js/services/journal-checker.js` | Corrector del diario: reglas locales, prompt y lectura validada de la respuesta de ChatGPT, aplicar sugerencias aceptadas (sin DOM) |
+| `js/services/journal-progress.js` | Progreso del diario: cifras, verbos usados, serie de palabras y comparación de entradas (sin DOM; solo lee) |
 | `js/services/survival.js` | Supervivencia: categorías, agrupar situaciones, referencias y pasos de práctica; diálogos interactivos (un paso por turno del papel elegido, con el contexto anterior) |
 | `js/services/importer.js`, `exporter.js`, `csv.js` | Importación (incluye líneas `polaco = español`), exportación y CSV |
 | `js/services/inbox.js` | Bandeja: guardar, clasificar, aprobar (reutiliza `buildImportOps` del importador) y descartar |
