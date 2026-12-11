@@ -4,6 +4,7 @@ import { toast } from './dialog.js';
 import { speak, stopSpeaking, speechStatus, RATES, normalizeRate } from '../services/speech.js';
 import { getSettings, saveSettings } from '../services/settings.js';
 import { pronunciationLines, hasPronunciationData, splitIntoParts, APPROX_DISCLAIMER } from '../services/pronunciation.js';
+import { diffText } from '../services/text-diff.js';
 import { MASTERY_LABELS, MASTERY_DOTS, masteryFill } from '../services/mastery.js';
 
 export const TYPE_LABELS = {
@@ -195,4 +196,14 @@ export function heatmapGrid(weeks) {
 /** Marca: isotipo + «Polski Lab» (el nombre siempre con presencia). */
 export function brand({ size = 34 } = {}) {
   return h('span', { class: 'brand' }, logoMark(size), h('span', { class: 'wordmark' }, h('span', { class: 'w1' }, 'Polski'), ' ', h('span', { class: 'w2' }, 'Lab')));
+}
+
+/** Texto con los cambios marcados: lo incorrecto tachado en rojo y lo correcto subrayado en verde. */
+export function diffView(before, after) {
+  const parts = diffText(before, after);
+  return h('p', { class: 'pl pre diff', lang: 'pl' }, parts.map((p) => {
+    if (p.type === 'del') return h('del', { class: 'diff-del' }, p.text);
+    if (p.type === 'add') return h('ins', { class: 'diff-add' }, p.text);
+    return p.text;
+  }));
 }

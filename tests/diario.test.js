@@ -540,3 +540,22 @@ test('progreso: las palabras por entrada salen en orden cronológico y limitadas
   assertEqual([s.length, s[0].id, s[11].id, s[11].words], [12, 'e3', 'e14', 15]);
   assertEqual(PG.wordsSeries([]), []);
 });
+
+// --- Diferencias entre texto original y corregido ---
+import { diffText } from '../js/services/text-diff.js';
+
+test('diffText marca lo incorrecto como del y lo correcto como add, y reconstruye ambos textos', () => {
+  const antes = 'Ja mam kot, i lubie pies.';
+  const despues = 'Ja mam kota, i lubię psa.';
+  const r = diffText(antes, despues);
+  assertEqual(r.filter((p) => p.type !== 'add').map((p) => p.text).join(''), antes);
+  assertEqual(r.filter((p) => p.type !== 'del').map((p) => p.text).join(''), despues);
+  assertEqual(r.filter((p) => p.type === 'del').map((p) => p.text), ['kot', 'lubie', 'pies']);
+  assertEqual(r.filter((p) => p.type === 'add').map((p) => p.text), ['kota', 'lubię', 'psa']);
+});
+
+test('diffText: textos iguales no tienen cambios y un añadido o quitado se detecta', () => {
+  assertEqual(diffText('Cześć', 'Cześć'), [{ type: 'same', text: 'Cześć' }]);
+  assertEqual(diffText('', 'tak'), [{ type: 'add', text: 'tak' }]);
+  assertEqual(diffText('tak', ''), [{ type: 'del', text: 'tak' }]);
+});

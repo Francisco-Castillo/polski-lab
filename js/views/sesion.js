@@ -306,7 +306,7 @@ export default async function sesion(root, { params: [id] }) {
       ? session.results.filter((r) => r.result === 'again' && !r.retry).map((r) => session.queue[r.index]?.exercise?.answers?.[0]).filter(Boolean).slice(0, 5) : [];
     const rightNum = h('div', { class: 'num' }, '0');
     const wrongNum = h('div', { class: 'num' }, '0');
-    root.append(
+    add(root,
       h('div', { class: 'page-head' }, h('h1', {}, session.mode === 'daily' ? '¡Reto del día completado!' : session.mode === 'dialogue' ? '¡Diálogo terminado!' : '¡Sesión terminada!')),
       h('div', { class: 'summary-ring' }, progressRing(s.right, s.total || 1, { size: 132, stroke: 12 }),
         h('div', { class: 'ring-center' }, h('div', { class: 'ring-num' }, String(s.right)), h('div', { class: 'ring-of' }, `de ${s.total}`))),

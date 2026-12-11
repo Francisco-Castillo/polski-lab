@@ -2,7 +2,7 @@
 // para aceptar o rechazar una a una; el original no se modifica nunca y el texto corregido es aparte.
 import { h, add, clear } from '../ui/dom.js';
 import { toast } from '../ui/dialog.js';
-import { MISTAKE_LABELS } from '../ui/components.js';
+import { MISTAKE_LABELS, diffView } from '../ui/components.js';
 import * as journal from '../services/journal.js';
 import { saveToVocabulary } from '../services/journal-dictionary.js';
 import { buildKnowledge, checkText, applyAccepted, buildPrompt, parseReply, newWordItem, KIND_LABELS } from '../services/journal-checker.js';
@@ -155,6 +155,8 @@ export function createCorrector({ entry, db, onSaved }) {
       bridgeExtras(),
       suggestionList(),
       h('h3', {}, 'Resultado'),
+      changed ? h('div', { class: 'card' }, h('h3', {}, 'Cambios'), diffView(original, text),
+        h('p', { class: 'muted small' }, 'Tachado en rojo: lo que estaba mal. Subrayado en verde: lo correcto.')) : null,
       h('div', { class: 'compare' },
         h('div', { class: 'card' }, h('h3', {}, 'Original'), h('p', { class: 'pl pre', lang: 'pl' }, original)),
         h('div', { class: `card ${changed ? 'ok' : ''}` }, h('h3', {}, 'Texto corregido'), h('p', { class: 'pl pre', lang: 'pl' }, text))),

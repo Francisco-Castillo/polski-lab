@@ -1,7 +1,7 @@
 // Diario personal: escribir, consultar y comparar entradas. El original no se modifica nunca.
 import { ctx } from '../app.js';
 import { h, add, clear } from '../ui/dom.js';
-import { pageHead, MISTAKE_LABELS, fmtDate, emptyState } from '../ui/components.js';
+import { pageHead, diffView, MISTAKE_LABELS, fmtDate, emptyState } from '../ui/components.js';
 import { toast, confirmDialog } from '../ui/dialog.js';
 import { go } from '../router.js';
 import * as journal from '../services/journal.js';
@@ -107,6 +107,9 @@ async function entrada(root, id) {
       newWordItems.length ? h('p', {}, h('span', { class: 'muted small' }, 'Palabras nuevas: '), newWordItems.map((w) => h('a', { class: 'badge', href: `#/biblioteca/item/${encodeURIComponent(w.id)}` }, w.pl))) : null,
       entry.answers?.length ? h('details', { class: 'card' }, h('summary', {}, `Respuestas guiadas (${entry.answers.length})`),
         h('ul', { class: 'list' }, entry.answers.map((x) => h('li', { class: 'row' }, h('div', { class: 'grow' }, h('div', { class: 'muted small' }, `${x.q}${x.qEs ? ` — ${x.qEs}` : ''}`), h('div', { class: 'pl' }, x.a)))))) : null,
+      entry.corrected && entry.corrected.trim() !== entry.original.trim()
+        ? h('div', { class: 'card' }, h('h3', {}, 'Cambios'), diffView(entry.original, entry.corrected),
+          h('p', { class: 'muted small' }, 'Tachado en rojo: lo que estaba mal. Subrayado en verde: lo correcto.')) : null,
       entry.corrected
         ? h('div', { class: 'compare' },
           h('div', { class: 'card' }, h('h3', {}, 'Original'), h('p', { class: 'pl pre' }, entry.original)),

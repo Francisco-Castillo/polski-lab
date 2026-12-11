@@ -148,7 +148,7 @@ table.conj { width: 100%; border-collapse: collapse; }
   table.conj td, table.conj th { padding: 8px 4px; font-size: var(--fs-sm); }
   table.conj .pl { font-size: .95rem; overflow-wrap: anywhere; }
 }
-.conj-tools { display: grid; gap: 12px; margin: 16px 0 8px; }
+.conj-tools { display: grid; gap: 12px; margin: 32px 0 8px; }
 .conj-tools select { width: 100%; }
 table.conj td, table.conj th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 .with-icon { display: flex; align-items: center; gap: 12px; }
@@ -157,6 +157,7 @@ table.conj td, table.conj th { padding: 8px 6px; border-bottom: 1px solid var(--
 .prod-scroll { max-height: 280px; overflow: auto; }
 .prod-scroll th { position: sticky; top: 0; background: var(--surface); }
 .form-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
+table.conj .form-line .btn-icon { margin-left: 10px; }
 .example { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
 .example .grow { flex: 1; }
 .stress { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }
@@ -425,3 +426,5 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 /* ---------- Progreso del diario ---------- */
 .delta { font-weight: 800; color: var(--primary); }
 .cmp > label { display: block; margin: 8px 0; }
+.diff del.diff-del { color: var(--bad); background: var(--bad-bg); text-decoration: line-through; text-decoration-thickness: 2px; border-radius: 3px; }
+.diff ins.diff-add { color: var(--ok); background: var(--ok-bg); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; border-radius: 3px; font-weight: 600; }

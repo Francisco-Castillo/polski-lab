@@ -683,7 +683,9 @@ check(text().includes('Informe de aprendizaje') && text().includes('no se puede 
 await visit('/inicio');
 check(!nav.hasAttribute('data-extra') && nav.querySelector('.nav-inner a[aria-current="page"]')?.dataset.tab === 'inicio' && !document.body.classList.contains('no-nav'), 'Inicio resalta su pestaña');
 await visit('/diario');
-check(nav.hasAttribute('data-extra') && nav.querySelector('.nav-extra a[aria-current="page"]')?.textContent.includes('Diario') && nav.querySelector('.nav-inner a[aria-current="page"]')?.dataset.tab === 'practicar', 'Un acceso secundario activo se marca (y la pestaña de su sección sigue activa en móvil)');
+check(!nav.hasAttribute('data-extra') && nav.querySelector('.nav-inner a[aria-current="page"]')?.dataset.tab === 'diario' && nav.querySelector('.nav-inner a[data-tab="diario"] span')?.textContent === 'Diario', 'Diario tiene su pestaña en la barra, justo tras Inicio, y se marca activa');
+await visit('/conjugacion');
+check(nav.hasAttribute('data-extra') && nav.querySelector('.nav-extra a[aria-current="page"]')?.textContent.includes('Conjugación') && nav.querySelector('.nav-inner a[aria-current="page"]')?.dataset.tab === 'practicar', 'Un acceso secundario activo se marca (y la pestaña de su sección sigue activa en móvil)');
 await visit('/sesion/ses-pron');
 check(document.body.classList.contains('no-nav') && nav.hidden, 'La sesión a pantalla completa quita la navegación (también la barra lateral)');
 await visit('/inicio');

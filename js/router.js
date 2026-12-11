@@ -6,6 +6,7 @@ import { stopClip } from './services/sound-clips.js';
 
 export const TABS = [
   { tab: 'inicio', label: 'Inicio', icon: 'home', href: '#/inicio' },
+  { tab: 'diario', label: 'Diario', icon: 'book', href: '#/diario' },
   { tab: 'practicar', label: 'Practicar', icon: 'practice', href: '#/practicar' },
   { tab: 'biblioteca', label: 'Biblioteca', icon: 'library', href: '#/biblioteca' },
   { tab: 'errores', label: 'Errores', icon: 'errors', href: '#/errores' },
@@ -26,9 +27,9 @@ const ROUTES = [
   { re: /^\/sonidos$/, tab: 'practicar', load: () => import('./views/sonidos.js') },
   { re: /^\/sonidos\/escuchar$/, tab: 'practicar', load: () => import('./views/sonidos.js') },
   { re: /^\/sonidos\/([^/]+)$/, tab: 'practicar', load: () => import('./views/sonidos.js') },
-  { re: /^\/diario$/, tab: 'practicar', load: () => import('./views/diario.js') },
-  { re: /^\/diario\/nuevo$/, tab: 'practicar', load: () => import('./views/diario.js') },
-  { re: /^\/diario\/([^/]+)$/, tab: 'practicar', load: () => import('./views/diario.js') },
+  { re: /^\/diario$/, tab: 'diario', load: () => import('./views/diario.js') },
+  { re: /^\/diario\/nuevo$/, tab: 'diario', load: () => import('./views/diario.js') },
+  { re: /^\/diario\/([^/]+)$/, tab: 'diario', load: () => import('./views/diario.js') },
   { re: /^\/supervivencia$/, tab: 'practicar', load: () => import('./views/supervivencia.js') },
   { re: /^\/supervivencia\/c\/([^/]+)$/, tab: 'practicar', load: () => import('./views/supervivencia.js') },
   { re: /^\/supervivencia\/s\/([^/]+)$/, tab: 'practicar', load: () => import('./views/supervivencia.js') },
@@ -49,7 +50,6 @@ const ROUTES = [
 // Accesos secundarios: solo se ven en la barra lateral de escritorio (≥ 1024 px).
 export const EXTRA_LINKS = [
   { label: 'Buscar', icon: 'search', href: '#/buscar' },
-  { label: 'Diario', icon: 'book', href: '#/diario' },
   { label: 'Supervivencia', icon: 'compass', href: '#/supervivencia' },
   { label: 'Conjugación', icon: 'history', href: '#/conjugacion' },
   { label: 'Sonidos', icon: 'sound', href: '#/sonidos' },
