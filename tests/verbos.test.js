@@ -1,7 +1,7 @@
 // Pruebas de verbos: pasado con género/número, validación y compatibilidad con los ejercicios.
 import { test, assert, assertEqual } from './runner.js';
 import { validateEnvelope, validateItem } from '../js/data/validate.js';
-import { formsOf, flatForm, flattenConjugation, formRows, tensesOf, conjugationTable, mergedColumns } from '../js/services/verbs.js';
+import { formsOf, flatForm, flattenConjugation, formRows, tensesOf, conjugationTable, mergedColumns, findAspectPair, groupVerbs } from '../js/services/verbs.js';
 import * as ex from '../js/services/exercises.js';
 import { VERB_PERSONS } from '../js/data/schema.js';
 
@@ -360,4 +360,35 @@ test('aspecto: la ficha une los tiempos del verbo y los de su par (sin inventar 
   assertEqual([solo.tenses, solo.hasPair, solo.labels.future], [['present', 'future'], false, 'Futuro']);
   assertEqual(mergedColumns(verbJesc, { type: 'verb', id: 'x', data: {} }, L, A).hasPair, false);
   assertEqual(Object.keys(verbJesc.data.conjugation), ['present', 'future']);
+});
+
+test('aspecto: el par se encuentra desde cualquiera de los dos verbos, aunque solo uno lo declare', () => {
+  const sinDeclarar = { ...verbZjesc, data: { ...verbZjesc.data, aspectPair: null } };   // el perfectivo no apunta de vuelta
+  const verbs = [verbJesc, sinDeclarar];
+  assertEqual(findAspectPair(verbJesc, verbs)?.id, 'verb-zjesc');
+  assertEqual(findAspectPair(sinDeclarar, verbs)?.id, 'verb-jesc');   // por la declaración del imperfectivo
+  // Por infinitivo, sin itemId.
+  const porNombre = { ...verbJesc, data: { ...verbJesc.data, aspectPair: { pl: 'zjeść' } } };
+  assertEqual(findAspectPair(porNombre, [porNombre, sinDeclarar])?.id, 'verb-zjesc');
+  // Mismo aspecto (jeździć / jechać) o sin aspecto: no se funden.
+  const jechac = { id: 'verb-jechac', type: 'verb', pl: 'jechać', data: { aspect: 'imperfective', aspectPair: { pl: 'pojechać' } } };
+  const jezdzic = { id: 'verb-jezdzic', type: 'verb', pl: 'jeździć', data: { aspect: 'imperfective', aspectPair: { pl: 'jechać', itemId: 'verb-jechac' } } };
+  assertEqual(findAspectPair(jezdzic, [jezdzic, jechac]), null);
+  assertEqual(findAspectPair({ id: 'x', type: 'verb', pl: 'x', data: {} }, verbs), null);
+});
+
+test('aspecto: el listado agrupa cada par en una entrada y no repite verbos', () => {
+  const sinDeclarar = { ...verbZjesc, data: { ...verbZjesc.data, aspectPair: null } };
+  const otro = { id: 'verb-pic', type: 'verb', pl: 'pić', data: { aspect: 'imperfective' } };
+  const sin = { id: 'verb-mam', type: 'verb', pl: 'mieć', data: {} };
+  const groups = groupVerbs([sinDeclarar, otro, verbJesc, sin]);   // el perfectivo aparece antes que su par
+  assertEqual(groups.map((g) => g.members.map((v) => v.id)), [['verb-jesc', 'verb-zjesc'], ['verb-pic'], ['verb-mam']]);
+  assertEqual(groups[0].primary.id, 'verb-jesc');          // la entrada se abre por el imperfectivo
+  assertEqual([groups[1].perfective, groups[2].imperfective], [null, null]);
+  assertEqual(groups.reduce((n, g) => n + g.members.length, 0), 4);
+});
+
+test('aspecto: las columnas llevan el aspecto de su verbo para pintarlas', () => {
+  const m = mergedColumns(verbJesc, verbZjesc, { present: 'Presente', future: 'Futuro' }, {});
+  assertEqual([m.aspects.present, m.aspects.future, m.aspects['future:par']], ['imperfective', 'imperfective', 'perfective']);
 });

@@ -64,12 +64,56 @@ export function tensesOf(conjugation) {
   return [...TENSE_ORDER.filter((t) => keys.includes(t)), ...keys.filter((t) => !TENSE_ORDER.includes(t))];
 }
 
+const sameText = (a, b) => typeof a === 'string' && typeof b === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
+const ASPECTS = ['imperfective', 'perfective'];
+
+/**
+ * Par de aspecto de un verbo dentro de la biblioteca (`verbs`), buscado en los dos sentidos: por el
+ * `itemId` o el infinitivo que declara el propio verbo y por los verbos que lo declaran a él. Solo
+ * cuenta si el par es del aspecto contrario (imperfectivo ↔ perfectivo): jeździć y jechać son los dos
+ * imperfectivos y no se funden. Devuelve null si no hay.
+ */
+export function findAspectPair(item, verbs) {
+  const own = item?.data?.aspect;
+  if (!item || !ASPECTS.includes(own)) return null;
+  const candidates = verbs.filter((v) => v.type === 'verb' && v.id !== item.id && ASPECTS.includes(v.data?.aspect) && v.data.aspect !== own);
+  const declared = item.data.aspectPair;
+  return candidates.find((v) => declared?.itemId && declared.itemId === v.id)
+    ?? candidates.find((v) => v.data.aspectPair?.itemId === item.id)
+    ?? candidates.find((v) => declared?.pl && (sameText(declared.pl, v.pl) || sameText(declared.pl, v.data?.infinitive)))
+    ?? candidates.find((v) => sameText(v.data.aspectPair?.pl, item.pl) || sameText(v.data.aspectPair?.pl, item.data?.infinitive))
+    ?? null;
+}
+
+/**
+ * Agrupa los verbos para el listado: cada par imperfectivo/perfectivo es una sola entrada
+ * { imperfective, perfective } y el resto { imperfective | perfective | single }. Mantiene el orden de entrada
+ * (la entrada de un par ocupa el lugar de su primer miembro) y cada verbo aparece una sola vez.
+ */
+export function groupVerbs(verbs) {
+  const seen = new Set();
+  const groups = [];
+  for (const v of verbs) {
+    if (seen.has(v.id)) continue;
+    seen.add(v.id);
+    const other = findAspectPair(v, verbs);
+    if (other && !seen.has(other.id)) {
+      seen.add(other.id);
+      const [imperfective, perfective] = v.data.aspect === 'imperfective' ? [v, other] : [other, v];
+      groups.push({ primary: imperfective, imperfective, perfective, members: [imperfective, perfective] });
+    } else {
+      groups.push({ primary: v, imperfective: v.data?.aspect === 'imperfective' ? v : null, perfective: v.data?.aspect === 'perfective' ? v : null, members: [v] });
+    }
+  }
+  return groups;
+}
+
 /**
  * Tiempos que se muestran en la ficha de un verbo: los suyos y, si su par de aspecto está en la
  * biblioteca, también los del par (clave «<tiempo>:par»). Si los dos tienen el mismo tiempo se rotulan
  * con su aspecto («Futuro imperfectivo», «Futuro perfectivo»). No se inventa ninguna forma.
  * `tenseLabels` y `aspectAdj` ({ imperfective: 'imperfectivo', ... }) los pone la vista.
- * Devuelve { conjugation, tenses, labels, notes, hasPair }.
+ * Devuelve { conjugation, tenses, labels, notes, aspects, hasPair }; `aspects` dice de qué aspecto es cada columna.
  */
 export function mergedColumns(item, pairItem, tenseLabels = {}, aspectAdj = {}) {
   const own = tensesOf(item.data?.conjugation);
@@ -77,17 +121,19 @@ export function mergedColumns(item, pairItem, tenseLabels = {}, aspectAdj = {}) 
   const conjugation = { ...item.data?.conjugation };
   const labels = {};
   const notes = {};
+  const aspects = {};
   const named = (t, v) => [tenseLabels[t] ?? t, aspectAdj[v.data?.aspect]].filter(Boolean).join(' ');
-  for (const t of own) { labels[t] = other.includes(t) ? named(t, item) : (tenseLabels[t] ?? t); notes[t] = item.data?.tenseNotes?.[t]; }
+  for (const t of own) { labels[t] = other.includes(t) ? named(t, item) : (tenseLabels[t] ?? t); notes[t] = item.data?.tenseNotes?.[t]; aspects[t] = item.data?.aspect ?? null; }
   for (const t of other) {
     const key = `${t}:par`;
     conjugation[key] = pairItem.data.conjugation[t];
     labels[key] = named(t, pairItem);
     notes[key] = pairItem.data?.tenseNotes?.[t];
+    aspects[key] = pairItem.data?.aspect ?? null;
   }
   const rank = (k) => { const i = TENSE_ORDER.indexOf(k.replace(':par', '')); return (i < 0 ? TENSE_ORDER.length : i) * 2 + (k.endsWith(':par') ? 1 : 0); };
   const tenses = [...own, ...other.map((t) => `${t}:par`)].sort((a, b) => rank(a) - rank(b));
-  return { conjugation, tenses, labels, notes, hasPair: other.length > 0 };
+  return { conjugation, tenses, labels, notes, aspects, hasPair: other.length > 0 };
 }
 
 /**

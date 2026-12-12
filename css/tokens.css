@@ -44,6 +44,10 @@
   --warn: #7a5300;    --warn-bg: #fcefcb;  --warn-border: #e8c879;
   --yellow: #f2b544;  --yellow-soft: #fcefcb;
 
+  /* Aspecto verbal: imperfectivo = petróleo suave, perfectivo = amarillo suave (se adaptan solos al modo oscuro) */
+  --asp-imp-bg: var(--primary-soft); --asp-imp-ink: var(--primary-soft-ink);
+  --asp-per-bg: var(--yellow-soft);  --asp-per-ink: var(--warn);
+
   /* Compatibilidad con los nombres anteriores */
   --accent: var(--primary);
   --accent-text: var(--primary-ink);

@@ -8,6 +8,7 @@ import { normalizeLoose } from './text.js';
 import { situationSteps, dialogueSteps, defaultRole } from './survival.js';
 import { masteryOf, masteryFill } from './mastery.js';
 import { weakTargets } from './conjugation.js';
+import { findAspectPair } from './verbs.js';
 import { polishVoiceReady } from './speech.js';
 import { dayKey } from './stats.js';
 import { seededRng, interleave, dailyStatus, DAILY_SIZE, QUICK_SIZE } from './daily.js';
@@ -158,7 +159,7 @@ function conjugationSteps({ items, reviews, mistakes, byId }, { limit, rng }, { 
     const item = items.find((i) => i.id === itemId && i.type === 'verb');
     if (!item) return [];
     // Con su par de aspecto (si está en la biblioteca) se mezclan las formas de los dos verbos.
-    const other = withPair && item.data?.aspectPair?.itemId ? items.find((i) => i.id === item.data.aspectPair.itemId && i.type === 'verb') : null;
+    const other = withPair ? findAspectPair(item, items) : null;
     const exercises = other
       ? ex.conjugationPairExercises(item, other, rng, { count: limit, person, tense, choiceRate: rate(item) })
       : ex.conjugationExercises(item, rng, { count: limit, person, tense, choiceRate: rate(item) });

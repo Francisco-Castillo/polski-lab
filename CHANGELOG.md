@@ -2,6 +2,12 @@
 
 ## [Sin publicar]
 
+### Conjugación — listado por pares y un color por aspecto
+- **Listado:** cada par imperfectivo/perfectivo es **una sola entrada** («jeść · zjeść») con sus dos etiquetas de color; al abrirla se ven los dos y se practican juntos. La búsqueda encuentra la entrada por cualquiera de los dos verbos y el contador sigue contando verbos.
+- **El par se busca en los dos sentidos** (`findAspectPair` en `js/services/verbs.js`): por el `itemId` o el infinitivo que declara el propio verbo o por los verbos que lo declaran a él. Así la ficha y «Practicar con su par» funcionan igual partiendo del imperfectivo que del perfectivo, aunque solo uno de los dos tenga `aspectPair`. Solo se funden pares de aspecto contrario (jeździć y jechać, ambos imperfectivos, siguen separados y enlazados).
+- **Colores:** imperfectivo = petróleo suave y perfectivo = amarillo suave (tokens `--asp-imp-*` y `--asp-per-*`, con modo oscuro). Se usan en las etiquetas del listado y de la ficha y para pintar suavemente las **columnas** de la tabla de cada aspecto, con una leyenda sobre la tabla.
+- Sin cambios de formato de datos. Service Worker `v51`. Pruebas nuevas.
+
 ### Conjugación — botones de audio alineados
 - En la tabla de conjugación, el botón de escuchar de cada forma queda alineado a la derecha de la celda (antes iba pegado al texto y quedaba desalineado según su longitud). Solo CSS y un `span` de texto. Service Worker `v50`.
 

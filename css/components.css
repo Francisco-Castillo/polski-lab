@@ -486,3 +486,13 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
   .row-link:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .row-link:nth-child(even) { border-left: 1px solid var(--border); }
 }
+
+/* ---------- Aspecto verbal: un color por forma ---------- */
+.badge.asp-imp { background: var(--asp-imp-bg); color: var(--asp-imp-ink); }
+.badge.asp-per { background: var(--asp-per-bg); color: var(--asp-per-ink); }
+table.conj th.asp-imp, table.conj td.asp-imp { background: var(--asp-imp-bg); }
+table.conj th.asp-per, table.conj td.asp-per { background: var(--asp-per-bg); }
+table.conj th.asp-imp { color: var(--asp-imp-ink); }
+table.conj th.asp-per { color: var(--asp-per-ink); }
+.aspect-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
