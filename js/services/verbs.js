@@ -65,6 +65,32 @@ export function tensesOf(conjugation) {
 }
 
 /**
+ * Tiempos que se muestran en la ficha de un verbo: los suyos y, si su par de aspecto está en la
+ * biblioteca, también los del par (clave «<tiempo>:par»). Si los dos tienen el mismo tiempo se rotulan
+ * con su aspecto («Futuro imperfectivo», «Futuro perfectivo»). No se inventa ninguna forma.
+ * `tenseLabels` y `aspectAdj` ({ imperfective: 'imperfectivo', ... }) los pone la vista.
+ * Devuelve { conjugation, tenses, labels, notes, hasPair }.
+ */
+export function mergedColumns(item, pairItem, tenseLabels = {}, aspectAdj = {}) {
+  const own = tensesOf(item.data?.conjugation);
+  const other = pairItem?.type === 'verb' && pairItem.id !== item.id ? tensesOf(pairItem.data?.conjugation) : [];
+  const conjugation = { ...item.data?.conjugation };
+  const labels = {};
+  const notes = {};
+  const named = (t, v) => [tenseLabels[t] ?? t, aspectAdj[v.data?.aspect]].filter(Boolean).join(' ');
+  for (const t of own) { labels[t] = other.includes(t) ? named(t, item) : (tenseLabels[t] ?? t); notes[t] = item.data?.tenseNotes?.[t]; }
+  for (const t of other) {
+    const key = `${t}:par`;
+    conjugation[key] = pairItem.data.conjugation[t];
+    labels[key] = named(t, pairItem);
+    notes[key] = pairItem.data?.tenseNotes?.[t];
+  }
+  const rank = (k) => { const i = TENSE_ORDER.indexOf(k.replace(':par', '')); return (i < 0 ? TENSE_ORDER.length : i) * 2 + (k.endsWith(':par') ? 1 : 0); };
+  const tenses = [...own, ...other.map((t) => `${t}:par`)].sort((a, b) => rank(a) - rank(b));
+  return { conjugation, tenses, labels, notes, hasPair: other.length > 0 };
+}
+
+/**
  * Tabla de conjugación por persona. Devuelve { tenses, rows } con
  * rows = [{ person, cells: { <tiempo>: [{ key, text }] } }], solo para las personas con alguna forma.
  * `tenses` limita los tiempos incluidos (por defecto, todos).

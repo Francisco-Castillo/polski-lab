@@ -1,7 +1,7 @@
 // Pruebas de verbos: pasado con género/número, validación y compatibilidad con los ejercicios.
 import { test, assert, assertEqual } from './runner.js';
 import { validateEnvelope, validateItem } from '../js/data/validate.js';
-import { formsOf, flatForm, flattenConjugation, formRows, tensesOf, conjugationTable } from '../js/services/verbs.js';
+import { formsOf, flatForm, flattenConjugation, formRows, tensesOf, conjugationTable, mergedColumns } from '../js/services/verbs.js';
 import * as ex from '../js/services/exercises.js';
 import { VERB_PERSONS } from '../js/data/schema.js';
 
@@ -338,4 +338,26 @@ test('aspecto: practicar con el par mezcla los dos verbos', async () => {
   assert(solo.every((s) => s.exercise.itemId === 'verb-jesc'));
   const both = await buildQueue(db, 'conjugation', { itemId: 'verb-jesc', rng: () => 0.5, withPair: true });
   assert(both.length > 0);
+});
+
+test('aspecto: la ficha une los tiempos del verbo y los de su par (sin inventar formas)', () => {
+  const L = { present: 'Presente', past: 'Pasado', future: 'Futuro' };
+  const A = { imperfective: 'imperfectivo', perfective: 'perfectivo' };
+  const m = mergedColumns(verbJesc, verbZjesc, L, A);
+  assertEqual(m.tenses, ['present', 'future', 'future:par']);
+  assertEqual([m.labels.present, m.labels.future, m.labels['future:par']], ['Presente', 'Futuro imperfectivo', 'Futuro perfectivo']);
+  assertEqual(m.conjugation['future:par'].ja, 'zjem');
+  assertEqual(m.conjugation.future.ja, 'będę jeść');
+  assertEqual(m.hasPair, true);
+  // Desde el perfectivo: no tiene presente, pero sí el del par.
+  const r = mergedColumns(verbZjesc, verbJesc, L, A);
+  assertEqual(r.tenses, ['present:par', 'future', 'future:par']);
+  assertEqual(r.labels['present:par'], 'Presente imperfectivo'); // lo del par siempre lleva su aspecto
+  assertEqual(r.conjugation['present:par'].ja, 'jem');
+  assertEqual(conjugationTable(m.conjugation, VERB_PERSONS, m.tenses).rows[0].cells['future:par'][0].text, 'zjem');
+  // Sin par (o con un par sin tabla) todo queda como antes y no se modifica el verbo.
+  const solo = mergedColumns(verbJesc, null, L, A);
+  assertEqual([solo.tenses, solo.hasPair, solo.labels.future], [['present', 'future'], false, 'Futuro']);
+  assertEqual(mergedColumns(verbJesc, { type: 'verb', id: 'x', data: {} }, L, A).hasPair, false);
+  assertEqual(Object.keys(verbJesc.data.conjugation), ['present', 'future']);
 });

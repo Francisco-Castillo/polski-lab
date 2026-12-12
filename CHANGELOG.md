@@ -2,6 +2,11 @@
 
 ## [Sin publicar]
 
+### Conjugación — tiempos del par de aspecto en la misma tabla
+- En la ficha de un verbo cuyo par (`aspectPair.itemId`) está en la biblioteca, la tabla, **Comparar** y el selector de **Tiempo** de «Practicar» incluyen también los tiempos del par: «Futuro imperfectivo» y «Futuro perfectivo» lado a lado; los del par siempre se rotulan con su aspecto (p. ej. «Presente imperfectivo» desde la ficha del perfectivo, que no tiene presente).
+- Elegir un tiempo del par en «Practicar» practica el verbo del par con ese tiempo; «Practicar con su par» usa el tiempo de cualquiera de los dos.
+- La lógica está en `mergedColumns` (`js/services/verbs.js`); no se inventan formas ni cambia el formato de datos. El botón principal pasa a llamarse «Practicar». Service Worker `v49`. Pruebas nuevas.
+
 ### Practicar — rediseño de la pantalla
 - Deja de ser una lista de tarjetas iguales. Ahora hay tres niveles: **protagonista** (sesión a medias; si no, el reto de hoy; si ya está hecho, la sesión de estudio) con la única acción en coral; **Sesiones** en cuadrícula de tiles (2 columnas en móvil, 3 en tablet y 4 en escritorio) con icono, nombre y número de ejercicios, y **Explorar** (Supervivencia, Diario, Conjugación y Sonidos) como filas con flecha (2 columnas en escritorio).
 - Un tile sin ejercicios se ve atenuado con «Nada por ahora» y sigue siendo tocable. En pantallas anchas cada tile muestra además su descripción.

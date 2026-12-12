@@ -9,7 +9,7 @@ import { pageHead, vocabCard, pronunciationCard, speakButton, emptyState, master
 import { masteryOf } from '../services/mastery.js';
 import { normalizeLoose } from '../services/text.js';
 import { VERB_PERSONS } from '../data/schema.js';
-import { FORM_KEY_LABELS, tensesOf, conjugationTable } from '../services/verbs.js';
+import { FORM_KEY_LABELS, tensesOf, conjugationTable, mergedColumns } from '../services/verbs.js';
 import { conjugationEvents, conjugationStats, weakTargets } from '../services/conjugation.js';
 
 const TENSE_LABELS = { present: 'Presente', past: 'Pasado', future: 'Futuro', imperative: 'Imperativo' };
@@ -101,13 +101,15 @@ function cell(forms, { speak }) {
     key ? h('span', { class: 'muted small' }, `${FORM_KEY_LABELS[key] ?? key}: `) : null, text, speak ? speakButton(text) : null)));
 }
 
-function tabla(conjugation, tenses, { speak }) {
+function tabla(conjugation, tenses, { speak, labels = TENSE_LABELS }) {
   const { rows } = conjugationTable(conjugation, VERB_PERSONS, tenses);
   return h('div', { class: 'card conj-wrap' }, h('table', { class: 'conj' },
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Persona'), tenses.map((t) => h('th', { scope: 'col' }, TENSE_LABELS[t] ?? t)))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Persona'), tenses.map((t) => h('th', { scope: 'col' }, labels[t] ?? t)))),
     h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row', class: 'muted' }, PERSON_LABELS[r.person] ?? r.person),
       tenses.map((t) => (r.cells[t] ? cell(r.cells[t], { speak }) : h('td', { class: 'muted' }, '—'))))))));
 }
+
+const ASPECT_ADJ = { imperfective: 'imperfectivo', perfective: 'perfectivo' };
 
 async function ficha(root, id) {
   const { db } = ctx;
@@ -116,10 +118,10 @@ async function ficha(root, id) {
   if (!item || item.type !== 'verb') return root.append(emptyState('Ese verbo no existe en tu biblioteca.'));
 
   const d = item.data ?? {};
-  const tenses = tensesOf(d.conjugation);
   const review = await db.get('reviews', id);
   const pair = d.aspectPair;
   const pairItem = pair?.itemId ? await db.get('items', pair.itemId) : null;
+  const { conjugation, tenses, labels, notes, hasPair } = mergedColumns(item, pairItem, TENSE_LABELS, ASPECT_ADJ);
 
   add(root, vocabCard(item, { mastery: masteryOf(review) }),
     d.aspect ? h('p', {}, h('strong', {}, ASPECT_LABELS[d.aspect] ?? d.aspect),
@@ -131,30 +133,35 @@ async function ficha(root, id) {
   if (!tenses.length) {
     add(root, emptyState('Este verbo aún no tiene tabla de conjugación.', h('a', { class: 'btn', href: `#/biblioteca/editar/${encodeURIComponent(id)}` }, 'Editar')));
   } else {
-    const views = [...(tenses.length > 1 ? [['compare', 'Comparar']] : []), ...tenses.map((t) => [t, TENSE_LABELS[t] ?? t])];
+    const views = [...(tenses.length > 1 ? [['compare', 'Comparar']] : []), ...tenses.map((t) => [t, labels[t] ?? t])];
     let current = views[0][0];
     const body = h('div');
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Tiempo verbal' });
     const paint = () => {
       seg.replaceChildren(...views.map(([key, label]) => h('button', { type: 'button', 'aria-pressed': String(key === current), onclick: () => { current = key; paint(); } }, label)));
       const shown = current === 'compare' ? tenses : [current];
-      body.replaceChildren(tabla(d.conjugation, shown, { speak: current !== 'compare' }),
-        ...shown.filter((t) => d.tenseNotes?.[t]).map((t) => h('p', { class: 'small muted' }, `${TENSE_LABELS[t] ?? t}: ${d.tenseNotes[t]}`)));
+      body.replaceChildren(tabla(conjugation, shown, { speak: current !== 'compare', labels }),
+        ...shown.filter((t) => notes[t]).map((t) => h('p', { class: 'small muted' }, `${labels[t] ?? t}: ${notes[t]}`)));
     };
     paint();
     // Con un solo tiempo no hay nada que elegir: se muestra la tabla sin selector.
-    add(root, h('h3', {}, 'Tabla'), views.length > 1 ? seg : null, body);
+    add(root, h('h3', {}, 'Tabla'),
+      hasPair ? h('p', { class: 'small muted' }, `Incluye los tiempos de ${pairItem.pl} (${ASPECT_ADJ[pairItem.data?.aspect] ?? 'par'}).`) : null,
+      views.length > 1 ? seg : null, body);
   }
 
   if (tenses.length) {
     const personSel = h('select', { 'aria-label': 'Persona a practicar' },
       h('option', { value: '' }, 'Todas las personas'), VERB_PERSONS.map((p) => h('option', { value: p }, PERSON_LABELS[p])));
-    // Solo los tiempos que tiene el verbo (un perfectivo no tiene presente).
+    // Los tiempos del verbo y, si hay par en la biblioteca, también los del par (un perfectivo no tiene presente).
     const tenseSel = h('select', { 'aria-label': 'Tiempo a practicar' },
-      h('option', { value: '' }, 'Todos los tiempos'), tenses.map((t) => h('option', { value: t }, TENSE_LABELS[t] ?? t)));
+      h('option', { value: '' }, 'Todos los tiempos'), tenses.map((t) => h('option', { value: t }, labels[t] ?? t)));
     const practicar = (withPair) => async () => {
       try {
-        const session = await startSession(db, 'conjugation', { itemId: id, person: personSel.value || undefined, tense: tenseSel.value || undefined, withPair });
+        // «futuro:par» practica el verbo del par; con «ambos aspectos» basta el tiempo, sea de quien sea.
+        const [tense, ofPair] = tenseSel.value.split(':');
+        const target = ofPair && !withPair ? pairItem.id : id;
+        const session = await startSession(db, 'conjugation', { itemId: target, person: personSel.value || undefined, tense: tense || undefined, withPair });
         if (session) return go(`/sesion/${encodeURIComponent(session.id)}`);
         toast('No hay formas para practicar con esa persona y ese tiempo.', { ms: 5000 });
       } catch (err) { toast(err.message, { ms: 6000 }); }
@@ -164,7 +171,7 @@ async function ficha(root, id) {
     add(root, h('h3', {}, 'Practicar'), h('div', { class: 'card' },
       h('label', {}, 'Persona', personSel),
       h('label', {}, 'Tiempo', tenseSel),
-      h('button', { class: 'btn btn-cta btn-block', onclick: practicar(false) }, 'Practicar este verbo'),
+      h('button', { class: 'btn btn-cta btn-block', onclick: practicar(false) }, 'Practicar'),
       canPair ? h('button', { class: 'btn btn-block', onclick: practicar(true) }, `Practicar con su par (${pairItem.pl})`) : null));
   }
 
