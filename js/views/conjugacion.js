@@ -98,7 +98,8 @@ function puntosDebiles(stats, targets) {
 /** Texto de una celda: una línea por forma, con la etiqueta de género cuando hay variantes. */
 function cell(forms, { speak }) {
   return h('td', { class: 'pl', lang: 'pl' }, forms.map(({ key, text }) => h('div', { class: 'form-line' },
-    key ? h('span', { class: 'muted small' }, `${FORM_KEY_LABELS[key] ?? key}: `) : null, text, speak ? speakButton(text) : null)));
+    h('span', { class: 'form-text' }, key ? h('span', { class: 'muted small' }, `${FORM_KEY_LABELS[key] ?? key}: `) : null, text),
+    speak ? speakButton(text) : null)));
 }
 
 function tabla(conjugation, tenses, { speak, labels = TENSE_LABELS }) {

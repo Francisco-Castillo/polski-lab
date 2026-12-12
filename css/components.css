@@ -157,7 +157,9 @@ table.conj td, table.conj th { padding: 8px 6px; border-bottom: 1px solid var(--
 .prod-scroll { max-height: 280px; overflow: auto; }
 .prod-scroll th { position: sticky; top: 0; background: var(--surface); }
 .form-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; }
-table.conj .form-line .btn-icon { margin-left: 10px; }
+/* El texto ocupa el ancho libre y el botón de audio queda siempre pegado al borde derecho de la celda */
+.form-line .form-text { flex: 1 1 0; min-width: 0; }
+table.conj .form-line .btn-icon { margin-left: auto; flex: none; }
 .example { padding: 8px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
 .example .grow { flex: 1; }
 .stress { text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 3px; }

@@ -2,6 +2,9 @@
 
 ## [Sin publicar]
 
+### Conjugación — botones de audio alineados
+- En la tabla de conjugación, el botón de escuchar de cada forma queda alineado a la derecha de la celda (antes iba pegado al texto y quedaba desalineado según su longitud). Solo CSS y un `span` de texto. Service Worker `v50`.
+
 ### Conjugación — tiempos del par de aspecto en la misma tabla
 - En la ficha de un verbo cuyo par (`aspectPair.itemId`) está en la biblioteca, la tabla, **Comparar** y el selector de **Tiempo** de «Practicar» incluyen también los tiempos del par: «Futuro imperfectivo» y «Futuro perfectivo» lado a lado; los del par siempre se rotulan con su aspecto (p. ej. «Presente imperfectivo» desde la ficha del perfectivo, que no tiene presente).
 - Elegir un tiempo del par en «Practicar» practica el verbo del par con ese tiempo; «Practicar con su par» usa el tiempo de cualquiera de los dos.
