@@ -149,16 +149,23 @@ async function ficha(root, id) {
   if (tenses.length) {
     const personSel = h('select', { 'aria-label': 'Persona a practicar' },
       h('option', { value: '' }, 'Todas las personas'), VERB_PERSONS.map((p) => h('option', { value: p }, PERSON_LABELS[p])));
-    const practicar = async () => {
+    // Solo los tiempos que tiene el verbo (un perfectivo no tiene presente).
+    const tenseSel = h('select', { 'aria-label': 'Tiempo a practicar' },
+      h('option', { value: '' }, 'Todos los tiempos'), tenses.map((t) => h('option', { value: t }, TENSE_LABELS[t] ?? t)));
+    const practicar = (withPair) => async () => {
       try {
-        const session = await startSession(db, 'conjugation', { itemId: id, person: personSel.value || undefined });
+        const session = await startSession(db, 'conjugation', { itemId: id, person: personSel.value || undefined, tense: tenseSel.value || undefined, withPair });
         if (session) return go(`/sesion/${encodeURIComponent(session.id)}`);
-        toast('No hay formas para practicar con esa persona.', { ms: 5000 });
+        toast('No hay formas para practicar con esa persona y ese tiempo.', { ms: 5000 });
       } catch (err) { toast(err.message, { ms: 6000 }); }
     };
+    // «Ambos aspectos» solo si el par está en la biblioteca y tiene formas conjugadas.
+    const canPair = pairItem?.type === 'verb' && tensesOf(pairItem.data?.conjugation).length && pairItem.data?.aspect && pairItem.data.aspect !== d.aspect;
     add(root, h('h3', {}, 'Practicar'), h('div', { class: 'card' },
       h('label', {}, 'Persona', personSel),
-      h('button', { class: 'btn btn-cta btn-block', onclick: practicar }, 'Practicar este verbo')));
+      h('label', {}, 'Tiempo', tenseSel),
+      h('button', { class: 'btn btn-cta btn-block', onclick: practicar(false) }, 'Practicar este verbo'),
+      canPair ? h('button', { class: 'btn btn-block', onclick: practicar(true) }, `Practicar con su par (${pairItem.pl})`) : null));
   }
 
   if (item.examples?.length) {

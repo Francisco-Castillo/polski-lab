@@ -2,6 +2,14 @@
 
 ## [Sin publicar]
 
+### Conjugación — práctica por tiempo y por aspecto
+- **Ficha del verbo → Practicar**: nuevo selector de **Tiempo** (solo los que tiene el verbo; un perfectivo no tiene presente) junto al de persona.
+- **«Practicar con su par»**: si el verbo tiene `aspectPair.itemId` y el par está en la biblioteca con formas, mezcla ejercicios de los dos verbos.
+- **Ejercicio de aspecto** (solo en esa práctica): «`zjem` · Ja · futuro: ¿de qué verbo es?», eligiendo entre el imperfectivo y el perfectivo. Usa solo formas documentadas; una forma de presente solo puede ser del imperfectivo. No se genera si falta el par, si tienen el mismo aspecto o si ambos verbos comparten la forma.
+- La pista de los ejercicios de conjugación nombra el aspecto cuando el verbo lo documenta («comer · futuro · perfectivo»).
+- Sin cambios de formato de datos ni de `schemaVersion`. Los fallos se guardan con tiempo y persona como antes. Service Worker `v47`. Pruebas nuevas en `tests/verbos.test.js`.
+- Plantilla para completar los perfectivos con ChatGPT: `docs/prompt-perfectivos-chatgpt.md`.
+
 ### Mi diario — Etapa 7: cierre
 - README con la sección «Mi diario». Revisión de objetivos táctiles (≥44 px), tabla de comparación con desplazamiento horizontal y precache completo del Service Worker. Sin cambios de código funcional ni de formato.
 

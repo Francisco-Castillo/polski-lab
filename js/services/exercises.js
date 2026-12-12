@@ -245,6 +245,9 @@ export function fromExerciseItem(item, rng = Math.random) {
 const PRONOUN_WORDS = { ja: ['ja'], ty: ['ty'], on_ona_ono: ['on', 'ona', 'ono'], my: ['my'], wy: ['wy'], oni_one: ['oni', 'one'] };
 const TENSE_NAMES = { present: 'presente', past: 'pasado', future: 'futuro' };
 const tenseName = (t) => TENSE_NAMES[t] ?? t;
+const ASPECT_NAMES = { imperfective: 'imperfectivo', perfective: 'perfectivo' };
+/** «comer · futuro · perfectivo»: el aspecto solo se menciona si el verbo lo documenta. */
+const formHint = (item, tense) => [item.es ?? '', tenseName(tense), ASPECT_NAMES[item.data?.aspect]].filter(Boolean).join(' · ');
 
 /** Formas válidas: la forma sola o precedida de cualquiera de los pronombres de esa persona. */
 function formAnswers(person, formText) {
@@ -342,7 +345,7 @@ export function conjugationFillExercise(item, rng = Math.random, { person, tense
   return {
     kind: 'fill', conjugation: 'fill', tense: f.tense, person: f.person, itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
     prompt: `${subjectLabel(f.person, f.key)} ___ (${item.data.infinitive ?? item.pl})`,
-    hint: `${item.es ?? ''} · ${tenseName(f.tense)}`.trim(),
+    hint: formHint(item, f.tense),
     answers: [...forms1, ...pronounsFor(f.person, f.key).flatMap((p) => forms1.map((x) => `${p} ${x}`))],
     confusables,
   };
@@ -371,7 +374,7 @@ export function conjugationChoiceExercise(item, rng = Math.random, { person, ten
   return {
     kind: 'choice', conjugation: 'choice', tense: f.tense, person: f.person, itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
     prompt: `${subjectLabel(f.person, f.key)} ___ (${item.data.infinitive ?? item.pl})`,
-    hint: `${item.es ?? ''} · ${tenseName(f.tense)}`.trim(),
+    hint: formHint(item, f.tense),
     options: shuffle([f.text, ...chosen], rng), answers: [f.text],
   };
 }
@@ -388,13 +391,13 @@ export function personOfFormExercise(item, rng = Math.random, { tense } = {}) {
   return {
     kind: 'fill', conjugation: 'person', tense: f.tense, person: f.person, itemId: item.id, lang: 'pl', defaultCategory: 'conjugacion',
     prompt: `¿Qué pronombre va con «${f.text}»?`,
-    hint: `${item.es ?? ''} (${item.data.infinitive ?? item.pl}) · ${tenseName(f.tense)}`.trim(),
+    hint: `${item.es ?? ''} (${item.data.infinitive ?? item.pl}) · ${[tenseName(f.tense), ASPECT_NAMES[item.data?.aspect]].filter(Boolean).join(' · ')}`.trim(),
     answers,
   };
 }
 
-/** Tanda de práctica de un verbo: traducción del infinitivo (si no se fija una persona) y formas. */
-export function conjugationExercises(item, rng = Math.random, { count = 6, person, choiceRate = 0 } = {}) {
+/** Tanda de práctica de un verbo: traducción del infinitivo (si no se fija persona ni tiempo) y formas. */
+export function conjugationExercises(item, rng = Math.random, { count = 6, person, tense, choiceRate = 0 } = {}) {
   if (!allForms(item.data?.conjugation).length) return [];
   const out = [];
   const seen = new Set();
@@ -402,10 +405,54 @@ export function conjugationExercises(item, rng = Math.random, { count = 6, perso
     if (!e || seen.has(e.prompt)) return false;
     seen.add(e.prompt); out.push(e); return true;
   };
-  if (!person && canRecall(item)) add(recallExercise(item, rng() < 0.5 ? 'es-pl' : 'pl-es'));
+  if (!person && !tense && canRecall(item)) add(recallExercise(item, rng() < 0.5 ? 'es-pl' : 'pl-es'));
   for (let tries = 0; out.length < count && tries < count * 8; tries++) {
-    if (rng() < choiceRate && add(conjugationChoiceExercise(item, rng, { person }))) continue;
-    add(!person && rng() < 0.25 ? personOfFormExercise(item, rng) : conjugationFillExercise(item, rng, { person }));
+    if (rng() < choiceRate && add(conjugationChoiceExercise(item, rng, { person, tense }))) continue;
+    add(!person && rng() < 0.25 ? personOfFormExercise(item, rng, { tense }) : conjugationFillExercise(item, rng, { person, tense }));
+  }
+  return out;
+}
+
+/**
+ * «"zjem" (ja, futuro): ¿de cuál de estos verbos es?»: elegir entre un verbo y su par de aspecto.
+ * Usa solo formas documentadas de los dos verbos (el presente solo existe en el imperfectivo, así
+ * que una forma de presente enseña que el perfectivo no lo tiene). Devuelve null si falta alguno.
+ */
+export function aspectChoiceExercise(item, other, rng = Math.random, { person, tense } = {}) {
+  const asp = (v) => v?.data?.aspect;
+  if (!item || !other || asp(item) === asp(other) || !ASPECT_NAMES[asp(item)] || !ASPECT_NAMES[asp(other)]) return null;
+  const both = [item, other].flatMap((v) => allForms(v.data?.conjugation).map((f) => ({ ...f, verb: v })))
+    .filter((f) => (!tense || f.tense === tense) && (!person || f.person === person));
+  if (!both.length) return null;
+  const f = pick(both, rng);
+  const label = (v) => `${v.data.infinitive ?? v.pl} (${ASPECT_NAMES[asp(v)]})`;
+  const rival = f.verb === item ? other : item;
+  const clash = allForms(rival.data?.conjugation).some((x) => normalizeStrict(x.text) === normalizeStrict(f.text));
+  if (clash) return null; // la misma forma en los dos verbos: la pregunta no tendría respuesta única
+  const who = subjectLabel(f.person, f.key);
+  return {
+    kind: 'choice', conjugation: 'aspect', tense: f.tense, person: f.person, itemId: f.verb.id, lang: 'pl', defaultCategory: 'conjugacion',
+    prompt: `«${f.text}» · ${who} · ${tenseName(f.tense)}: ¿de qué verbo es?`,
+    hint: `${f.verb.es ?? rival.es ?? ''}`.trim(),
+    options: shuffle([label(f.verb), label(rival)], rng), answers: [label(f.verb)],
+  };
+}
+
+/**
+ * Práctica de un verbo junto con su par de aspecto: formas de los dos verbos mezcladas y, de vez en
+ * cuando, la pregunta de elegir a cuál de los dos pertenece una forma.
+ */
+export function conjugationPairExercises(item, other, rng = Math.random, { count = 8, person, tense, choiceRate = 0 } = {}) {
+  const out = [];
+  const seen = new Set();
+  const add = (e) => { if (e && !seen.has(e.prompt)) { seen.add(e.prompt); out.push(e); return true; } return false; };
+  const verbs = [item, other].filter((v) => allForms(v.data?.conjugation).length);
+  for (let tries = 0; out.length < count && tries < count * 10; tries++) {
+    if (verbs.length === 2 && rng() < 0.35 && add(aspectChoiceExercise(item, other, rng, { person, tense }))) continue;
+    const v = pick(verbs, rng);
+    if (!v) break;
+    const make = rng() < choiceRate ? conjugationChoiceExercise : conjugationFillExercise;
+    add(make(v, rng, { person, tense }) ?? conjugationFillExercise(v, rng, { person, tense }));
   }
   return out;
 }

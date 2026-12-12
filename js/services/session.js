@@ -150,13 +150,19 @@ function weakSteps({ mistakes, byId }, { limit, rng }) {
 // Cuánto de la práctica de conjugación se hace eligiendo (más fácil) según el dominio del verbo.
 const CHOICE_RATE = { new: 0.7, forgotten: 0.7, learning: 0.6, consolidating: 0.3, mastered: 0 };
 
-function conjugationSteps({ items, reviews, mistakes, byId }, { limit, rng }, { itemId, person, weak } = {}) {
+function conjugationSteps({ items, reviews, mistakes, byId }, { limit, rng }, { itemId, person, tense, withPair, weak } = {}) {
   if (weak) return weakSteps({ mistakes, byId }, { limit, rng });
   const reviewOf = new Map(reviews.map((r) => [r.itemId, r]));
   const rate = (v) => CHOICE_RATE[masteryOf(reviewOf.get(v.id)).level] ?? 0;
   if (itemId) {
     const item = items.find((i) => i.id === itemId && i.type === 'verb');
-    return item ? ex.conjugationExercises(item, rng, { count: limit, person, choiceRate: rate(item) }).map((e) => step('conjugation', e)) : [];
+    if (!item) return [];
+    // Con su par de aspecto (si está en la biblioteca) se mezclan las formas de los dos verbos.
+    const other = withPair && item.data?.aspectPair?.itemId ? items.find((i) => i.id === item.data.aspectPair.itemId && i.type === 'verb') : null;
+    const exercises = other
+      ? ex.conjugationPairExercises(item, other, rng, { count: limit, person, tense, choiceRate: rate(item) })
+      : ex.conjugationExercises(item, rng, { count: limit, person, tense, choiceRate: rate(item) });
+    return exercises.map((e) => step('conjugation', e));
   }
   const verbs = ex.shuffle(items.filter((i) => i.type === 'verb'), rng)
     .map((v) => ({ v, fill: masteryFill(masteryOf(reviewOf.get(v.id)).level) }))
@@ -206,7 +212,7 @@ function dailySteps(data, o) {
 }
 
 /** Construye la cola de pasos según el modo. No guarda nada. */
-export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak, quick = false, voice = false } = {}) {
+export async function buildQueue(db, mode = 'study', { now = new Date(), rng = Math.random, newCount = 0, itemId, person, weak, quick = false, voice = false, tense, withPair = false } = {}) {
   const data = await loadAll(db);
   const used = new Set();
   const o = (limit) => ({ limit, used, now, rng, voice });
@@ -217,7 +223,7 @@ export async function buildQueue(db, mode = 'study', { now = new Date(), rng = M
     case 'errors': return errorSteps(data, o(10));
     case 'sentences': return sentenceSteps(data, o(8));
     case 'transform': return transformSteps(data, o(LIMITS.transform));
-    case 'conjugation': return conjugationSteps(data, o(quick ? 5 : itemId ? 8 : 10), { itemId, person, weak });
+    case 'conjugation': return conjugationSteps(data, o(quick ? 5 : itemId ? 8 : 10), { itemId, person, tense, withPair, weak });
     case 'study': {
       // Con 5 o más errores abiertos se da más sitio a la práctica de errores (5+ → +1, 10+ → +2) y se genera
       // primero, para que esos elementos reciban su ejercicio específico en vez de un repaso genérico. El orden

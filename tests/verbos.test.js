@@ -123,7 +123,7 @@ test('conjugación: completar respeta persona, tiempo y género', async () => {
   const e = ex.conjugationFillExercise(item, () => 0, { tense: 'past', person: 'ja' });
   assertEqual(e.prompt, 'Ja (hombre) ___ (pracować)');
   assertEqual(e.answers, ['pracowałem', 'ja pracowałem']);
-  assertEqual(e.hint, 'trabajar · pasado');
+  assertEqual(e.hint, 'trabajar · pasado · imperfectivo'); // el ejemplo documenta el aspecto
   assertEqual([e.kind, e.itemId, e.defaultCategory], ['fill', 'verb-pracowac', 'conjugacion']);
   const f = ex.conjugationFillExercise(item, () => 0.99, { tense: 'past', person: 'ja' });
   assertEqual(f.prompt, 'Ja (mujer) ___ (pracować)');
@@ -277,4 +277,65 @@ test('fase 4: la práctica de errores usa el tiempo y la persona guardados; sin 
   assertEqual([withData.exercise.tense, withData.exercise.person], ['past', 'oni_one']);
   const [legacy] = await run(mistakes({}));
   assert(legacy.exercise.kind === 'fill' && legacy.exercise.itemId === item.id);
+});
+
+// --- Aspecto: imperfectivo y perfectivo ---------------------------------------------------
+const P6 = ['ja', 'ty', 'on_ona_ono', 'my', 'wy', 'oni_one'];
+const fut = (list) => Object.fromEntries(P6.map((p, i) => [p, list[i]]));
+const verbJesc = {
+  id: 'verb-jesc', type: 'verb', pl: 'jeść', es: 'comer',
+  data: { infinitive: 'jeść', aspect: 'imperfective', aspectPair: { pl: 'zjeść', itemId: 'verb-zjesc' }, conjugation: {
+    present: fut(['jem', 'jesz', 'je', 'jemy', 'jecie', 'jedzą']),
+    future: fut(['będę jeść', 'będziesz jeść', 'będzie jeść', 'będziemy jeść', 'będziecie jeść', 'będą jeść']) } },
+};
+const verbZjesc = {
+  id: 'verb-zjesc', type: 'verb', pl: 'zjeść', es: 'comer(se)',
+  data: { infinitive: 'zjeść', aspect: 'perfective', aspectPair: { pl: 'jeść', itemId: 'verb-jesc' }, conjugation: {
+    future: fut(['zjem', 'zjesz', 'zje', 'zjemy', 'zjecie', 'zjedzą']) } },
+};
+
+test('aspecto: el filtro de tiempo limita la práctica y la pista nombra el aspecto', () => {
+  const pack = ex.conjugationExercises(verbJesc, () => 0.3, { count: 4, tense: 'present' });
+  assert(pack.length > 0 && pack.every((e) => e.tense === 'present'));
+  const f = ex.conjugationFillExercise(verbZjesc, () => 0, { tense: 'future', person: 'ja' });
+  assertEqual(f.answers.includes('zjem'), true);
+  assertEqual(f.hint, 'comer(se) · futuro · perfectivo');
+  // Un perfectivo no tiene presente: no hay nada que practicar en ese tiempo.
+  assertEqual(ex.conjugationExercises(verbZjesc, () => 0, { count: 4, tense: 'present' }), []);
+});
+
+test('aspecto: elegir el verbo al que pertenece una forma (solo formas documentadas)', () => {
+  const e = ex.aspectChoiceExercise(verbJesc, verbZjesc, () => 0, { tense: 'future', person: 'ja' });
+  assertEqual(e.kind, 'choice');
+  assertEqual([e.tense, e.person, e.conjugation], ['future', 'ja', 'aspect']);
+  assertEqual([...e.options].sort(), ['jeść (imperfectivo)', 'zjeść (perfectivo)']);
+  const owner = e.prompt.includes('«będę jeść»') ? 'jeść (imperfectivo)' : 'zjeść (perfectivo)';
+  assertEqual(e.answers, [owner]);
+  assertEqual(e.itemId, owner.startsWith('jeść') ? 'verb-jesc' : 'verb-zjesc');
+  // Una forma de presente solo puede ser del imperfectivo.
+  const p = ex.aspectChoiceExercise(verbJesc, verbZjesc, () => 0, { tense: 'present' });
+  assertEqual(p.answers, ['jeść (imperfectivo)']);
+});
+
+test('aspecto: sin par válido no hay ejercicio de aspecto', () => {
+  assertEqual(ex.aspectChoiceExercise(verbJesc, null), null);
+  assertEqual(ex.aspectChoiceExercise(verbJesc, verbJesc), null); // mismo aspecto
+  assertEqual(ex.aspectChoiceExercise(verbJesc, { ...verbZjesc, data: { ...verbZjesc.data, aspect: undefined } }), null);
+  // La misma forma en los dos verbos no tiene respuesta única.
+  const twin = { ...verbZjesc, data: { ...verbZjesc.data, conjugation: { future: verbJesc.data.conjugation.future } } };
+  assertEqual(ex.aspectChoiceExercise(verbJesc, twin, () => 0, { tense: 'future' }), null);
+});
+
+test('aspecto: practicar con el par mezcla los dos verbos', async () => {
+  const pack = ex.conjugationPairExercises(verbJesc, verbZjesc, seeded(5), { count: 8, tense: 'future' });
+  assert(pack.length > 0);
+  const ids = new Set(pack.map((e) => e.itemId));
+  assert(ids.has('verb-jesc') && ids.has('verb-zjesc'), 'aparecen los dos verbos');
+  assert(pack.every((e) => e.tense === 'future'));
+  const { buildQueue } = await import('../js/services/session.js');
+  const db = { getAll: async (s) => ({ items: [verbJesc, verbZjesc], reviews: [], mistakes: [], sessions: [] })[s] ?? [] };
+  const solo = await buildQueue(db, 'conjugation', { itemId: 'verb-jesc', rng: () => 0.5, withPair: false });
+  assert(solo.every((s) => s.exercise.itemId === 'verb-jesc'));
+  const both = await buildQueue(db, 'conjugation', { itemId: 'verb-jesc', rng: () => 0.5, withPair: true });
+  assert(both.length > 0);
 });
