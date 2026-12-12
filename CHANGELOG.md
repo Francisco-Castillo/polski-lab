@@ -2,6 +2,11 @@
 
 ## [Sin publicar]
 
+### Practicar — rediseño de la pantalla
+- Deja de ser una lista de tarjetas iguales. Ahora hay tres niveles: **protagonista** (sesión a medias; si no, el reto de hoy; si ya está hecho, la sesión de estudio) con la única acción en coral; **Sesiones** en cuadrícula de tiles (2 columnas en móvil, 3 en tablet y 4 en escritorio) con icono, nombre y número de ejercicios, y **Explorar** (Supervivencia, Diario, Conjugación y Sonidos) como filas con flecha (2 columnas en escritorio).
+- Un tile sin ejercicios se ve atenuado con «Nada por ahora» y sigue siendo tocable. En pantallas anchas cada tile muestra además su descripción.
+- Solo cambian `js/views/practicar.js` y `css/components.css` (clases `.practice-hero`, `.tile-grid`, `.tile`, `.link-list`, `.row-link`, `.section-label`); todo con los tokens existentes, sin colores sueltos ni estilos en línea. Sin cambios de datos ni de lógica de sesiones. Service Worker `v48`.
+
 ### Conjugación — práctica por tiempo y por aspecto
 - **Ficha del verbo → Practicar**: nuevo selector de **Tiempo** (solo los que tiene el verbo; un perfectivo no tiene presente) junto al de persona.
 - **«Practicar con su par»**: si el verbo tiene `aspectPair.itemId` y el par está en la biblioteca con formas, mezcla ejercicios de los dos verbos.
